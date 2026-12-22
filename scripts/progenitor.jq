@@ -14,7 +14,8 @@
 #     reference,
 #     so that the type is a plain one held in an Option, and drops the
 #     titles, which progenitor names inner types by and which repeat;
-#   - drops the limits of strings and numbers (length, pattern, minimum),
+#   - drops the limits of strings, numbers and lists (length, pattern,
+#     minimum, unique items),
 #     which would make each a type of its own that checks them; the source
 #     API checks them;
 #   - writes a named schema that is one plain value (a string, a number or
@@ -30,6 +31,7 @@ def wrapped: .nullable == true and (.type == "object" or has("anyOf") or has("on
 | walk(if type == "object" and (.type | type) == "string" and (.type | IN("string", "integer", "number", "boolean"))
        then del(.maxLength, .minLength, .pattern, .minimum, .maximum, .exclusiveMinimum, .exclusiveMaximum, .multipleOf, .default)
        else . end)
+| walk(if type == "object" and .type == "array" then del(.maxItems, .minItems, .uniqueItems) else . end)
 | (.components.schemas | with_entries(select(.value | (.type | type) == "string" and (.type | IN("string", "integer", "number", "boolean")) and (has("enum") | not)))) as $plain
 | walk(if type == "object" and (keys == ["$ref"]) and (.["$ref"] | startswith("#/components/schemas/"))
           and $plain[.["$ref"] | ltrimstr("#/components/schemas/")] != null
