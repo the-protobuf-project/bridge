@@ -1,7 +1,7 @@
 # Progress
 
-Branch `feat/bridge`, pushed to the private repository. `main` exists, at an
-earlier commit of it; the default branch is still `feat/bridge`. No tags.
+`main` is the default branch and the ground truth, in the private
+repository. `feat/bridge`, where the work began, is at the same commit. No tags.
 
 ## Done
 
