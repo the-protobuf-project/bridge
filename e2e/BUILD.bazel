@@ -1,0 +1,5 @@
+# What a consumer builds: the plugin, to hand to kiln, protoc or buf.
+alias(
+    name = "protoc-gen-bridge",
+    actual = "@tpp_bridge//protoc-gen-bridge",
+)

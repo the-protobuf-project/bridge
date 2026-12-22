@@ -1,0 +1,13 @@
+"""A module that depends on tpp_bridge as any other would, to check that the
+plugin builds from outside: development dependencies do not reach it.
+"""
+
+module(name = "tpp_bridge.e2e")
+
+bazel_dep(name = "tpp_bridge", version = "0.0.0")
+
+# The copy of tpp_bridge in this repository.
+local_path_override(
+    module_name = "tpp_bridge",
+    path = "..",
+)
