@@ -27,9 +27,9 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | Path | Its job |
 | --- | --- |
 | `generate.sh` | Every step, from the document to the code |
-| `bridge.yaml` | The three writes that are switched on |
+| `bridge.yaml` | The five writes that are switched on |
 | `skip-go.txt`, `skip-rs.txt` | The operations an SDK generator cannot read, and why |
-| `cases/` | 19 cases: the exact HTTP request and the gRPC reply or code |
+| `cases/` | 22 cases: the exact HTTP request and the gRPC reply or code |
 | `go/`, `rust/` | The module and the crate that hold the generated code, and each language's test |
 
 ## Numbers
@@ -37,22 +37,27 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | | Go | Rust |
 | --- | --- | --- |
 | Methods | 1,307 | 1,307 |
-| Generated | 522 | 518 |
-| Reported, answer UNIMPLEMENTED | 785 | 789 |
+| Generated | 900 | 889 |
+| Reported, answer UNIMPLEMENTED | 407 | 418 |
 | Operations the SDK generator cannot read | 3 | 42 |
-| Bridge files, none over 200 lines | 538 | 1,019 |
-| Cases that pass | 19 of 19 | 19 of 19 |
+| Bridge files, none over 200 lines | 569 | 1,052 |
+| Cases that pass | 22 of 22 | 22 of 22 |
 
 `bridge.report.md`, written beside the code, has the reason for every method
 that is not generated. The main ones:
 
-- 327: the operation has a body that the protos spread over the request's
-  fields (the rule's body is `*`), not one message.
-- 220: the reply is the whole output message, with no field named for it.
-- About 100: the reply and the field for it do not pair (a union, a list of
-  values that may be null, an object written in place).
-- About 20: a date-time query parameter.
+- 165: the reply and the field for it do not pair (a union, a list of
+  values that may be null, a list of objects written in place).
+- 93: the reply is a list inside an object, such as `total_count` beside
+  `runners`, and the reply message names its fields otherwise.
+- 51: a parameter and its field do not pair (mostly a date-time).
+- 49: a body, or a property the body always has, that no field fills.
+- 29: a reply that is a union or may be null as a whole.
 - 15: no 2xx reply.
+
+A body that the protos spread over the request's fields (the rule's body is
+`*`) and a reply that is the whole reply message are generated: the cases
+"create a comment" and "the root" show one of each.
 
 ## What the SDK generators need
 

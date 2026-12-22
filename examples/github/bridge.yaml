@@ -4,3 +4,5 @@ writes:
   - github.gists.v1.GistsService.GistsDelete
   - github.gists.v1.GistsService.GistsStar
   - github.gists.v1.GistsService.GistsFork
+  - github.gists.v1.GistsService.GistsCreateComment
+  - github.gists.v1.GistsService.GistsUpdate
