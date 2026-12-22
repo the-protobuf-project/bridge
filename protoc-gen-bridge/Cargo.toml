@@ -2,7 +2,11 @@
 name = "protoc-gen-bridge"
 version = "0.1.0"
 edition = "2024"
+license = "Apache-2.0"
 publish = false
 
 [dependencies]
+askama = { version = "0.16", default-features = false, features = ["derive", "std"] }
 kiln-abi = "0.3.0"
+serde = { version = "1", features = ["derive"] }
+serde_yaml_ng = "0.10"
