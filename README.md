@@ -20,13 +20,9 @@ of a REST API can answer by calling that API through its typed SDK: the plugin
 writes a converter for each message and an adapter for each method, and
 nothing else.
 
-```mermaid
-flowchart LR
-  classDef source stroke:#fcc005,stroke-width:2px
-  classDef messaging stroke:#4186f5,stroke-width:2px
-  caller["gRPC caller"] --> server["generated bridge"]:::messaging
-  server -- "typed SDK call" --> api["the source REST API"]:::source
-```
+<p align="center">
+  <img src="docs/assets/hero.svg" alt="A gRPC caller calls the generated bridge, which makes a typed SDK call to the source REST API and converts the answer back to messages." width="900">
+</p>
 
 A gRPC caller talks to the generated bridge, which calls the source REST API
 through its SDK and converts the answer back to messages.
@@ -89,19 +85,9 @@ The caller builds the SDK client, so no secret is in generated code or in
 
 ## How it works
 
-```mermaid
-flowchart LR
-  classDef source stroke:#fcc005,stroke-width:2px
-  classDef messaging stroke:#4186f5,stroke-width:2px
-  spec[/"OpenAPI document"/]:::source --> onramp --> protos[/"protos with source routes"/]
-  spec --> sdkgen["oapi-codegen"] --> sdk["SDK: typed client"]
-  protos --> pb["protoc-gen-go, go-grpc"] --> server["gRPC service interface"]:::messaging
-  protos --> bridge["protoc-gen-bridge"]
-  spec --> bridge
-  bridge --> glue["converters and adapters"]
-  glue --> sdk
-  server --> glue
-```
+<p align="center">
+  <img src="docs/assets/pipeline.svg" alt="From one OpenAPI document, onramp writes protos and oapi-codegen writes an SDK; protoc-gen-go writes messages and the gRPC interface; protoc-gen-bridge reads the protos and the document and writes the converters and adapters between them." width="900">
+</p>
 
 Three tools write the two sides from the OpenAPI document. protoc-gen-bridge
 reads the protos through kiln-abi and the document, and writes the code

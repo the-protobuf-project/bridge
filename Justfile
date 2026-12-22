@@ -16,9 +16,14 @@ example:
     cd examples/petstore/go && go vet ./... && go test ./...
     git diff --exit-code -- examples/petstore/go
 
-# No file over 200 lines.
+# No file over 200 lines, and every diagram is what its source makes.
 lines:
     ./scripts/check-lines.sh
+    node docs/assets/kit/render.ts docs/assets --check
+
+# Redraw the diagrams from their .diagram.ts sources.
+diagrams:
+    node docs/assets/kit/render.ts docs/assets
 
 # Rewrite the golden files after a change to the output.
 update:

@@ -6,7 +6,8 @@
 # written by protoc-gen-bridge. Not checked: lock files, licences, and what
 # other tools write (onramp's protos, the Go of protoc-gen-go, oapi-codegen
 # and protoc-gen-service,
-# and the OpenAPI documents of other projects).
+# the project's diagram kit in docs/assets/kit, and the OpenAPI documents of
+# other projects).
 set -eu
 cd "$(dirname "$0")/.."
 max=200
@@ -15,6 +16,7 @@ for f in $(git ls-files --cached --others --exclude-standard); do
   [ -f "$f" ] || continue
   case "$f" in
     *.lock | *.sum | LICENSE | NOTICE | *.svg) continue ;;
+    docs/assets/kit/*) continue ;;
     *.pb.go | *.gen.go | *.svc.go | *.proto | */openapi.json | */openapi.yaml) continue ;;
   esac
   n=$(wc -l < "$f")
