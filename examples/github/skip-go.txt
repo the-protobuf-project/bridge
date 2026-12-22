@@ -1,0 +1,4 @@
+# oapi-codegen 2.9.0 cannot read these.
+checks/create # a oneOf body whose discriminator does not map every schema
+code-scanning/create-variant-analysis # a schema and a property enum get the same Go name
+code-scanning/get-variant-analysis # the same

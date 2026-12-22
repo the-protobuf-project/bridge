@@ -1,0 +1,6 @@
+# What the protos cannot say about the GitHub example: the writes that are
+# switched on. Every other write answers PERMISSION_DENIED.
+writes:
+  - github.gists.v1.GistsService.GistsDelete
+  - github.gists.v1.GistsService.GistsStar
+  - github.gists.v1.GistsService.GistsFork

@@ -1,0 +1,6 @@
+[
+  {"name":"star a gist","method":"/github.gists.v1.GistsService/GistsStar","request":{"gist_id":"a1"},"http":{"method":"PUT","path":"/gists/a1/star"},"respond":{"status":204},"reply":{}},
+  {"name":"delete a gist","method":"/github.gists.v1.GistsService/GistsDelete","request":{"gist_id":"a1"},"http":{"method":"DELETE","path":"/gists/a1"},"respond":{"status":204},"reply":{}},
+  {"name":"a write that is not switched on makes no request","method":"/github.gists.v1.GistsService/GistsDeleteComment","request":{"gist_id":"a1","comment_id":"1"},"code":"PERMISSION_DENIED"},
+  {"name":"a method with no call makes no request","method":"/github.gists.v1.GistsService/GistsCreate","request":{},"code":"UNIMPLEMENTED"}
+]

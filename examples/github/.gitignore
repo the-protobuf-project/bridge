@@ -1,0 +1,8 @@
+# What generate.sh fetches and writes: too large to keep (the document is
+# 14 MB, the two SDKs 19 MB and 38 MB).
+/openapi.json
+/proto/
+/go/gen/
+/go/sdk/
+/rust/gen/
+/rust/sdk/

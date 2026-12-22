@@ -1,0 +1,43 @@
+# progenitor 0.14.0 cannot read these.
+copilot/copilot-enterprise-repos-one-day-report # more than one kind of success reply
+markdown/render-raw # a body in more than one media type
+activity/mark-notifications-as-read # more than one kind of success reply
+actions/create-or-update-org-secret # more than one kind of success reply
+agents/create-or-update-org-secret # more than one kind of success reply
+code-security/update-configuration # more than one kind of success reply
+codespaces/create-or-update-org-secret # more than one kind of success reply
+copilot-spaces/update-collaborator-for-org # more than one kind of success reply
+copilot/copilot-organization-repos-one-day-report # more than one kind of success reply
+copilot/copilot-organization-one-day-usage-metrics # more than one kind of success reply
+copilot/copilot-organization-user-teams-one-day-report # more than one kind of success reply
+copilot/copilot-organization-users-one-day-usage-metrics # more than one kind of success reply
+dependabot/create-or-update-org-secret # more than one kind of success reply
+orgs/convert-member-to-outside-collaborator # more than one kind of success reply
+teams/check-permissions-for-repo-in-org # more than one kind of success reply
+actions/create-or-update-repo-secret # more than one kind of success reply
+actions/create-workflow-dispatch # more than one kind of success reply
+agents/create-or-update-repo-secret # more than one kind of success reply
+code-quality/update-setup # more than one kind of success reply
+code-scanning/update-default-setup # more than one kind of success reply
+code-security/get-configuration-for-repository # more than one kind of success reply
+codespaces/create-or-update-repo-secret # more than one kind of success reply
+repos/add-collaborator # more than one kind of success reply
+repos/get-content # generation fails
+repos/list-contributors # more than one kind of success reply
+dependabot/create-or-update-repo-secret # more than one kind of success reply
+repos/create-deployment # more than one kind of success reply
+actions/create-or-update-environment-secret # more than one kind of success reply
+repos/merge # more than one kind of success reply
+activity/mark-repo-notifications-as-read # more than one kind of success reply
+repos/get-pages-health-check # more than one kind of success reply
+repos/get-punch-card-stats # more than one kind of success reply
+pull-request-stacks/unstack # more than one kind of success reply
+repos/get-code-frequency-stats # more than one kind of success reply
+repos/get-commit-activity-stats # more than one kind of success reply
+repos/get-contributors-stats # more than one kind of success reply
+search/issues-and-pull-requests # a schema typify cannot name
+teams/check-permissions-for-repo-legacy # more than one kind of success reply
+codespaces/create-or-update-secret-for-authenticated-user # more than one kind of success reply
+interactions/get-restrictions-for-authenticated-user # more than one kind of success reply
+users/list-attestations # more than one kind of success reply
+copilot-spaces/update-collaborator-for-user # more than one kind of success reply

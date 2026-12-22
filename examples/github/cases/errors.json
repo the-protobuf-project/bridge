@@ -1,0 +1,8 @@
+[
+  {"name":"a gist that is not starred answers 404","method":"/github.gists.v1.GistsService/GistsCheckIsStarred","request":{"gist_id":"a1"},"http":{"method":"GET","path":"/gists/a1/star"},"respond":{"status":404,"body":{}},"code":"NOT_FOUND"},
+  {"name":"a forbidden gist","method":"/github.gists.v1.GistsService/GistsGetComment","request":{"gist_id":"a1","comment_id":"1"},"http":{"method":"GET","path":"/gists/a1/comments/1"},"respond":{"status":403,"body":{"block":{"reason":"do not repeat this"},"message":"do not repeat this"}},"code":"PERMISSION_DENIED"},
+  {"name":"a validation failure","method":"/github.gists.v1.GistsService/GistsFork","request":{"gist_id":"a1"},"http":{"method":"POST","path":"/gists/a1/forks"},"respond":{"status":422,"body":{"message":"do not repeat this","documentation_url":"x"}},"code":"INVALID_ARGUMENT"},
+  {"name":"a rate limit","method":"/github.licenses.v1.LicensesService/LicensesGet","request":{"license":"mit"},"http":{"method":"GET","path":"/licenses/mit"},"respond":{"status":429,"body":{"message":"do not repeat this"}},"code":"RESOURCE_EXHAUSTED"},
+  {"name":"the source refuses the bridge's credential","method":"/github.actions.v1.ActionsService/ActionsGetCustomImageOrg","request":{"org":"octo","image_definition_id":7},"http":{"method":"GET","path":"/orgs/octo/actions/hosted-runners/images/custom/7"},"respond":{"status":401,"body":{"message":"do not repeat this"}},"code":"INTERNAL"},
+  {"name":"the source fails","method":"/github.emojis.v1.EmojisService/EmojisGet","request":{},"http":{"method":"GET","path":"/emojis"},"respond":{"status":500,"body":{"message":"do not repeat this"}},"code":"INTERNAL"}
+]
