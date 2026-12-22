@@ -58,7 +58,7 @@ pub fn from(scope: &mut Scope, p: &Pair, out: &str, src: &str) -> Result<Field, 
     // A proto field that tells unset from zero is a pointer in Go, unless
     // it is a message, which is one already.
     let pointer = p.presence && !matches!(p.kind, Kind::Message { .. } | Kind::Timestamp);
-    match (p.shape, p.required) {
+    match (p.shape, p.required && !p.guarded) {
         (Shape::One, true) => f.expr = scope.from(&p.kind, src, None)?,
         (Shape::One, false) => {
             f.layout = Layout::Optional;
@@ -107,7 +107,7 @@ pub fn to(
         amp: "",
         fail,
     };
-    match (p.shape, p.required) {
+    match (p.shape, p.required && !p.guarded) {
         (Shape::One, required) => {
             (f.expr, f.fallible) = scope.to(&p.kind, &getter)?;
             if !required {

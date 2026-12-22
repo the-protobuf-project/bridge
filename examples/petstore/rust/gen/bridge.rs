@@ -5,19 +5,19 @@
 // source: petstore/pet/v1/enums.proto
 //
 // github.com/the-protobuf-project/bridge
-
 //! The bridge of this API. Mount this file as one module, in the crate that
 //! has prost's and tonic's code for the protos, with a path attribute that
 //! names this file.
-
 #[path = "bridgex.rs"]
 pub mod bridgex;
 #[path = "petstore/pet/v1/enums.bridge.enums.rs"]
 mod petstore_pet_v1_enums_enums;
 #[path = "petstore/pet/v1/pet.bridge.convert.rs"]
 mod petstore_pet_v1_pet_convert;
-#[path = "petstore/pet/v1/pet_service.bridge.methods.rs"]
-mod petstore_pet_v1_pet_service_methods;
+#[path = "petstore/pet/v1/pet_service.bridge.methods1.rs"]
+mod petstore_pet_v1_pet_service_methods1;
+#[path = "petstore/pet/v1/pet_service.bridge.methods2.rs"]
+mod petstore_pet_v1_pet_service_methods2;
 #[path = "petstore/pet/v1/pet_service.bridge.service.rs"]
 mod petstore_pet_v1_pet_service_service;
 #[path = "petstore/pet/v1/types.bridge.convert.rs"]
@@ -39,7 +39,8 @@ mod petstore_user_v1_user_service_service;
 
 pub use petstore_pet_v1_enums_enums::*;
 pub use petstore_pet_v1_pet_convert::*;
-pub use petstore_pet_v1_pet_service_methods::*;
+pub use petstore_pet_v1_pet_service_methods1::*;
+pub use petstore_pet_v1_pet_service_methods2::*;
 pub use petstore_pet_v1_pet_service_service::*;
 pub use petstore_pet_v1_types_convert::*;
 pub use petstore_store_v1_enums_enums::*;

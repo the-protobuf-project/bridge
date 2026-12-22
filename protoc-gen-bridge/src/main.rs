@@ -36,6 +36,8 @@ mod rsfiles;
 mod rsmethod;
 mod rsnames;
 mod rsrender;
+mod rsserve;
+mod schema;
 mod spec;
 #[cfg(test)]
 mod tests;

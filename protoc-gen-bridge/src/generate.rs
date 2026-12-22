@@ -16,7 +16,7 @@ use kiln_abi::plugin::{Gen, GenResult};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Template)]
-#[template(path = "report.md.txt", escape = "none")]
+#[template(path = "report.md.tpl", escape = "none")]
 struct Report<'a> {
     model: &'a Model,
 }

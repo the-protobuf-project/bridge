@@ -14,7 +14,7 @@ use askama::Template;
 type Res<T> = Result<T, String>;
 
 #[derive(Template)]
-#[template(path = "go/method.go.txt", escape = "none")]
+#[template(path = "go/method.tpl", escape = "none")]
 struct MethodT<'a> {
     op: &'a Op,
     service: &'a str,

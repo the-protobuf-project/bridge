@@ -5,11 +5,9 @@
 // source: petstore/pet/v1/enums.proto
 //
 // github.com/the-protobuf-project/bridge
-
 //! The bridge of this API. Mount this file as one module, in the crate that
 //! has prost's and tonic's code for the protos, with a path attribute that
 //! names this file.
-
 #[path = "bridgex.rs"]
 pub mod bridgex;
 #[path = "petstore/pet/v1/enums.bridge.enums.rs"]

@@ -7,7 +7,8 @@
 
 use crate::model::{Home, Kind, Pair, Shape};
 use crate::names::Resources;
-use crate::spec::{Additional, Schema, Spec};
+use crate::schema::{Additional, Schema};
+use crate::spec::Spec;
 use kiln_abi::irv1;
 
 /// String formats that an SDK gives a type of its own; not converted yet.
@@ -31,7 +32,8 @@ impl Pairer<'_> {
         home: Home,
     ) -> Pair {
         let (name, s) = self.spec.resolve(schema);
-        let (shape, kind) = match (
+        let guarded = matches!(home, Home::Property(..)) && (s.read_only || s.write_only);
+        let (shape, mut kind) = match (
             field.cardinality.as_str(),
             s.kind.as_str(),
             &s.items,
@@ -48,6 +50,15 @@ impl Pairer<'_> {
                 self.kind(field, schema, Home::Schema(name.to_owned())),
             ),
         };
+        // Neither SDK holds a list of values that may each be null as a plain
+        // list, and the bridge has no reading of it yet.
+        let each = s.items.as_deref().or(match &s.additional {
+            Some(Additional::Of(value)) => Some(value),
+            _ => None,
+        });
+        if shape != Shape::One && each.is_some_and(|e| self.spec.resolve(e).1.nullable) {
+            kind = Kind::Unsupported;
+        }
         Pair {
             field: short(&field.node.name).to_owned(),
             source: source.to_owned(),
@@ -56,6 +67,7 @@ impl Pairer<'_> {
             kind,
             presence: field.cardinality == "optional",
             nullable: s.nullable,
+            guarded,
         }
     }
 

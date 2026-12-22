@@ -25,6 +25,12 @@ pub fn parse<T: std::str::FromStr>(s: &str) -> Result<T, Status> {
     s.parse().map_err(|_| bad())
 }
 
+/// The number of a word the source API may leave out, by the enum's
+/// converter from; 0, UNSPECIFIED, when it is absent.
+pub fn word<T: ToString>(x: Option<T>, from: fn(&str) -> i32) -> i32 {
+    x.map(|x| from(&x.to_string())).unwrap_or_default()
+}
+
 /// A resource name from its id: "pets/10" from 10.
 pub fn name(prefix: &str, id: impl std::fmt::Display) -> String {
     format!("{prefix}{id}")

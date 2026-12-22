@@ -17,7 +17,7 @@ impl {{ name }}Bridge {
         Self { client }
     }
 }
-
+{% if first.is_empty() %}
 #[tonic::async_trait]
 impl {{ server }} for {{ name }}Bridge {
 {%- for m in methods %}
@@ -26,3 +26,8 @@ impl {{ server }} for {{ name }}Bridge {
     }
 {%- endfor %}
 }
+{%- else %}
+// The methods of {{ name }} are written in parts, each a macro in a file of
+// its own. This starts the first, and the last writes the impl of the trait.
+{{ first }}! {}
+{%- endif %}

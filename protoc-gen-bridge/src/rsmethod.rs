@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 type Res<T> = Result<T, String>;
 
 #[derive(Template)]
-#[template(path = "rust/method.rs.txt", escape = "none")]
+#[template(path = "rust/method.tpl", escape = "none")]
 struct MethodT<'a> {
     op: &'a Op,
     sdk: &'a str,
@@ -108,7 +108,8 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
     let mut out = Vec::new();
     for f in &op.out_fields {
         let expr = match op.reply.as_ref().filter(|r| &r.field == f) {
-            Some(r) => read(types, r, "v", true)?,
+            // A reply that may be null is an Option in the SDK.
+            Some(r) => read(types, r, "v", r.shape != Shape::One || !r.nullable)?,
             None => "Default::default()".to_owned(),
         };
         out.push((rust_ident(f), expr));

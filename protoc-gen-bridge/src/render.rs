@@ -18,7 +18,7 @@ type Imports = BTreeSet<(String, String)>;
 pub type Piece = (String, Imports);
 
 #[derive(Template)]
-#[template(path = "go/convert.go.txt", escape = "none")]
+#[template(path = "go/convert.tpl", escape = "none")]
 struct ConvertT<'a> {
     name: &'a str,
     ty: String,
@@ -29,7 +29,7 @@ struct ConvertT<'a> {
 }
 
 #[derive(Template)]
-#[template(path = "go/enum.go.txt", escape = "none")]
+#[template(path = "go/enum.tpl", escape = "none")]
 struct EnumT<'a> {
     name: &'a str,
     ty: String,
@@ -38,7 +38,7 @@ struct EnumT<'a> {
 }
 
 #[derive(Template)]
-#[template(path = "go/service.go.txt", escape = "none")]
+#[template(path = "go/service.tpl", escape = "none")]
 struct ServiceT<'a> {
     name: &'a str,
     pb: &'a str,
@@ -48,11 +48,11 @@ struct ServiceT<'a> {
 }
 
 #[derive(Template)]
-#[template(path = "go/helpers.go.txt", escape = "none")]
+#[template(path = "go/helpers.tpl", escape = "none")]
 struct HelpersT {}
 
 #[derive(Template)]
-#[template(path = "go/file.go.txt", escape = "none")]
+#[template(path = "go/file.tpl", escape = "none")]
 pub struct FileT<'a> {
     pub header: &'a str,
     pub package: &'a str,

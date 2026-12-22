@@ -70,7 +70,7 @@ fn one(
         schema: schema_name.to_owned(),
         ..Converter::default()
     };
-    let reference = crate::spec::Schema {
+    let reference = crate::schema::Schema {
         reference: schema_name.to_owned(),
         ..Default::default()
     };
@@ -148,7 +148,7 @@ fn one(
 fn own_name(
     cfg: &Config,
     m: &irv1::Message,
-    schema: &crate::spec::Schema,
+    schema: &crate::schema::Schema,
     left: &BTreeSet<&str>,
 ) -> Result<Pair, String> {
     let source = match (cfg.ids.get(&m.node.name), left.len()) {
@@ -189,6 +189,6 @@ fn own_name(
         shape: Shape::One,
         kind,
         presence: false,
-        nullable: false,
+        ..Pair::default()
     })
 }

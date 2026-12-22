@@ -129,7 +129,6 @@ pub mod types {
     ///
     /// ```json
     ///{
-    ///  "default": "available",
     ///  "type": "string",
     ///  "enum": [
     ///    "available",
@@ -204,12 +203,6 @@ pub mod types {
             value: ::std::string::String,
         ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
-        }
-    }
-
-    impl ::std::default::Default for FindPetsByStatusStatus {
-        fn default() -> Self {
-            FindPetsByStatusStatus::Available
         }
     }
 

@@ -39,7 +39,7 @@ pub fn pb(s: &str) -> String {
 /// "/" is not a separator: "gists/list-comments" is "GistslistComments".
 pub fn sdk(s: &str) -> String {
     const SEPARATORS: &str = "-#@!$&=.+:;_~ (){}[]";
-    let mut out = String::new();
+    let mut out = prefix(s);
     let mut up = true;
     for c in s.trim_matches(' ').chars() {
         if c.is_ascii_uppercase() || c.is_ascii_digit() {
@@ -48,6 +48,36 @@ pub fn sdk(s: &str) -> String {
             out.push(if up { c.to_ascii_uppercase() } else { c });
         }
         up = SEPARATORS.contains(c);
+    }
+    out
+}
+
+/// What typeNamePrefix puts before a name that starts with signs or a digit:
+/// "+1" is "Plus1", "-1" is "Minus1" and "2fa" is "N2fa".
+fn prefix(s: &str) -> String {
+    const SIGNS: [(char, &str); 13] = [
+        ('-', "Minus"),
+        ('+', "Plus"),
+        ('&', "And"),
+        ('|', "Or"),
+        ('~', "Tilde"),
+        ('=', "Equal"),
+        ('>', "GreaterThan"),
+        ('<', "LessThan"),
+        ('#', "Hash"),
+        ('.', "Dot"),
+        ('*', "Asterisk"),
+        ('^', "Caret"),
+        ('%', "Percent"),
+    ];
+    let mut out = String::new();
+    for c in s.chars() {
+        match SIGNS.iter().find(|(sign, _)| *sign == c) {
+            Some((_, word)) => out += word,
+            None if c == '_' => out += "Underscore",
+            None if out.is_empty() && c.is_ascii_digit() => return "N".into(),
+            None => break,
+        }
     }
     out
 }
@@ -112,6 +142,8 @@ mod tests {
         assert_eq!(sdk("api_key"), "ApiKey");
         assert_eq!(sdk("gists/list-comments"), "GistslistComments");
         assert_eq!(sdk("code-of-conduct"), "CodeOfConduct");
+        assert_eq!(sdk("+1"), "Plus1");
+        assert_eq!(sdk("-1"), "Minus1");
         assert_eq!(
             sdk_enum(&Home::Param("findPetsByStatus".into(), "status".into())),
             "FindPetsByStatusParamsStatus"

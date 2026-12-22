@@ -7,7 +7,8 @@
 use crate::model::Model;
 use crate::render::Piece;
 use crate::rsmethod::method;
-use crate::rsrender::{Target, func};
+use crate::rsrender::Target;
+use crate::rsserve::func;
 use askama::Template;
 use kiln_abi::naming::snake;
 use std::collections::BTreeMap;
@@ -16,24 +17,29 @@ type Res<T> = Result<T, String>;
 
 /// How many lines of pieces go in one file. rustfmt, which the build runs
 /// over the files, breaks long lines, so this leaves it room under the limit.
-const BUDGET: usize = 90;
+const BUDGET: usize = 60;
+
+/// How many files one list of files names.
+const INDEX: usize = 55;
 
 #[derive(Template)]
-#[template(path = "rust/file.rs.txt", escape = "none")]
+#[template(path = "rust/file.tpl", escape = "none")]
 struct FileT<'a> {
     header: &'a str,
     bodies: Vec<String>,
 }
 
 #[derive(Template)]
-#[template(path = "rust/root.rs.txt", escape = "none")]
+#[template(path = "rust/root.tpl", escape = "none")]
 struct RootT<'a> {
     header: &'a str,
+    /// bridge.rs itself, and not a part of its list.
+    top: bool,
     modules: Vec<(String, String)>,
 }
 
 #[derive(Template)]
-#[template(path = "rust/helpers.rs.txt", escape = "none")]
+#[template(path = "rust/helpers.tpl", escape = "none")]
 struct HelpersT<'a> {
     header: &'a str,
     sdk: &'a str,
@@ -48,9 +54,11 @@ pub fn files(
 ) -> Res<Vec<(String, String)>> {
     let mut jobs: BTreeMap<(&str, &str), Vec<Piece>> = BTreeMap::new();
     for s in &m.services {
-        jobs.entry((&s.file, "service"))
-            .or_default()
-            .push(target.service(s)?);
+        let (service, parts) = target.service(s)?;
+        jobs.entry((&s.file, "service")).or_default().push(service);
+        if !parts.is_empty() {
+            jobs.entry((&s.file, "parts")).or_default().extend(parts);
+        }
         for op in &s.ops {
             let name = func(crate::pair::short(&s.name), op);
             if let Some(piece) = method(target, name, op)? {
@@ -95,6 +103,21 @@ pub fn files(
         }
     }
     modules.sort_by(|a, b| a.1.cmp(&b.1));
+    // A long list of files is split over index files, which bridge.rs lists.
+    if modules.len() > INDEX {
+        let mut indexes = Vec::new();
+        for (i, chunk) in modules.chunks(INDEX).enumerate() {
+            let path = format!("bridge.index{}.rs", i + 1);
+            let t = RootT {
+                header: &root,
+                top: false,
+                modules: chunk.to_vec(),
+            };
+            out.push((path.clone(), render(t)?));
+            indexes.push((path, format!("index{}", i + 1)));
+        }
+        modules = indexes;
+    }
     out.push((
         "bridgex.rs".to_owned(),
         render(HelpersT {
@@ -106,6 +129,7 @@ pub fn files(
         "bridge.rs".to_owned(),
         render(RootT {
             header: &root,
+            top: true,
             modules,
         })?,
     ));

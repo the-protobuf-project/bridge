@@ -26,10 +26,7 @@ pub fn order_from_sdk(v: petstore_sdk::types::Order) -> crate::petstore::store::
         quantity: v.quantity.unwrap_or_default(),
         ship_time: v.ship_date.map(bridgex::timestamp),
         complete: v.complete.unwrap_or_default(),
-        state: v
-            .status
-            .map(|x| order_state_from_sdk(&x.to_string()))
-            .unwrap_or_default(),
+        state: bridgex::word(v.status, order_state_from_sdk),
     }
 }
 

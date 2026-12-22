@@ -70,6 +70,9 @@ pub struct Pair {
     pub presence: bool,
     /// Whether the source may write null for it.
     pub nullable: bool,
+    /// Whether the source marks the property read-only or write-only:
+    /// oapi-codegen then holds it by pointer, required or not.
+    pub guarded: bool,
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]

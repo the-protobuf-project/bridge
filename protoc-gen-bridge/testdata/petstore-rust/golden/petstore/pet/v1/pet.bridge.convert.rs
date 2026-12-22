@@ -20,7 +20,7 @@ pub fn pet_from_sdk(v: petstore_sdk::types::Pet) -> crate::petstore::pet::v1::Pe
         category: v.category.map(category_from_sdk),
         photo_uris: v.photo_urls,
         tags: v.tags.into_iter().map(tag_from_sdk).collect(),
-        state: v.status.map(|x| pet_state_from_sdk(&x.to_string())).unwrap_or_default(),
+        state: bridgex::word(v.status, pet_state_from_sdk),
     }
 }
 

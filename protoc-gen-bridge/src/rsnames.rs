@@ -41,9 +41,15 @@ pub fn sdk_type(s: &str) -> String {
 }
 
 /// progenitor's name of a property, a parameter or an operation. A Rust
-/// keyword gets an underscore after it.
+/// keyword gets an underscore after it, and a sign at the start is spelled
+/// out: "+1" is "plus1".
 pub fn sdk_field(s: &str) -> String {
-    let name = words(s).join("_");
+    let sign = match s.chars().next() {
+        Some('+') => "plus",
+        Some('-') => "minus",
+        _ => "",
+    };
+    let name = sign.to_owned() + &words(s).join("_");
     if rust_ident(&name) == name {
         name
     } else {

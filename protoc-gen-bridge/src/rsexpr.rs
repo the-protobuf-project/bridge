@@ -107,6 +107,14 @@ pub fn read(types: &GoTypes, p: &Pair, src: &str, always: bool) -> Res<String> {
         (Shape::One, true, true) => format!("Some({})", c.of(src)),
         (Shape::One, true, false) => c.of(src),
         (Shape::One, false, true) => format!("{src}{}", c.map()),
+        // One short line, where a map over the Option would be four in a
+        // message that has many enums.
+        (Shape::One, false, false) if matches!(p.kind, Kind::Enum { .. }) => {
+            let Kind::Enum { name, .. } = &p.kind else {
+                unreachable!()
+            };
+            format!("bridgex::word({src}, {}_from_sdk)", conv(types, name)?)
+        }
         (Shape::One, false, false) => format!("{src}{}.unwrap_or_default()", c.map()),
         (Shape::List, ..) if matches!(c, Conv::Same) => src.to_owned(),
         (Shape::List, ..) => format!("{src}.into_iter(){}.collect()", c.map()),

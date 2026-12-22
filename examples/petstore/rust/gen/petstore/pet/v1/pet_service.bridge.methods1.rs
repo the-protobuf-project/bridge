@@ -91,14 +91,3 @@ pub async fn pet_service_find_pet_id(
         pet: Some(pet_from_sdk(v)),
     })
 }
-
-/// RemovePet calls deletePet (DELETE /pet/{pet_id}) of the source API.
-pub async fn pet_service_remove_pet(
-    client: &petstore_sdk::Client,
-    req: crate::petstore::pet::v1::RemovePetRequest,
-) -> Result<crate::petstore::pet::v1::RemovePetResponse, tonic::Status> {
-    let pet_id = req.pet_id;
-    let r = client.delete_pet(pet_id, None).await;
-    r.map_err(|e| bridgex::error("deletePet", false, e))?;
-    Ok(crate::petstore::pet::v1::RemovePetResponse {})
-}

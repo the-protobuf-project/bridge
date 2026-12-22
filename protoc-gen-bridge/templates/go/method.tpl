@@ -1,4 +1,4 @@
-{%- import "go/fields.txt" as fields -%}
+{%- import "go/fields.tpl" as fields -%}
 {% if !op.enabled %}
 // {{ op.name }} would call {{ op.id }} ({{ op.verb }} {{ op.path }}), which changes data. It
 // is not listed under writes in bridge.yaml, so it is refused.
