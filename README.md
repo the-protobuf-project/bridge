@@ -1,22 +1,68 @@
-# bridge
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="bridge" width="140">
+</p>
 
-`protoc-gen-bridge` generates the code that lets a gRPC service answer by
-calling another REST API through its SDK: a converter for each message and an
-adapter for each method. It is a kiln plugin, written in Rust on `kiln-abi`.
+<h1 align="center">bridge</h1>
+
+<p align="center">
+  Offer a REST API as gRPC.<br>
+  <code>protoc-gen-bridge</code> writes the converters and adapters between a gRPC service and the SDK of the API it answers from.
+</p>
+
+> **Status: not released.** Go output works and is tested on Petstore. Rust is
+> not written. There are no tags, packages or Buf Schema Registry module yet:
+> build from a checkout. See [Status](#status).
+
+bridge is part of [The Protobuf Project](https://github.com/the-protobuf-project).
+It is a [kiln](https://github.com/the-protobuf-project/kiln) plugin, written
+in Rust on `kiln-abi`. A gRPC service built from protos that keep the routes
+of a REST API can answer by calling that API through its typed SDK: the plugin
+writes a converter for each message and an adapter for each method, and
+nothing else.
 
 ```mermaid
 flowchart LR
-    caller["gRPC caller"] --> server["generated bridge"]
-    server -->|"typed SDK call"| api["the source REST API"]
+  classDef source stroke:#fcc005,stroke-width:2px
+  classDef messaging stroke:#4186f5,stroke-width:2px
+  caller["gRPC caller"] --> server["generated bridge"]:::messaging
+  server -- "typed SDK call" --> api["the source REST API"]:::source
+```
+
+A gRPC caller talks to the generated bridge, which calls the source REST API
+through its SDK and converts the answer back to messages.
+
+## Contents
+
+- [Why](#why)
+- [Build and quick start](#build-and-quick-start)
+- [How it works](#how-it-works)
+- [What the generated code does](#what-the-generated-code-does)
+- [Configuration](#configuration)
+- [Repository layout](#repository-layout)
+- [Status](#status)
+- [License](#license)
+
+## Why
+
+| Today | With bridge |
+| --- | --- |
+| onramp writes protos, protoc-gen-go the messages and service, oapi-codegen an SDK. Nothing joins the two sides. | One plugin writes the join: a converter for each message and an adapter for each method. |
+| A call that changes data goes out as soon as it is wired. | Reads are on by default. A method that changes data answers PERMISSION_DENIED until `bridge.yaml` lists it under `writes`. |
+| What a converter skips is found in production. | A method the plugin cannot call answers UNIMPLEMENTED, and `bridge.report.md` lists it and every field not carried over. |
+
+## Build and quick start
+
+The plugin is built from a checkout. It needs Rust and
+[kiln](https://github.com/the-protobuf-project/kiln) on `PATH` (CI tests with 0.3.0).
+
+```sh
+(cd protoc-gen-bridge && cargo build)
 ```
 
 You bring three things, each made by an existing tool from one OpenAPI
 document: protos that keep the source routes (onramp), the messages and gRPC
 service (protoc-gen-go, protoc-gen-go-grpc), and an SDK of the source API
-(oapi-codegen). The plugin writes the code between them. See
-[docs/DESIGN.md](docs/DESIGN.md).
-
-## Use
+(oapi-codegen). Then run the plugin through kiln:
 
 ```sh
 kiln proto \
@@ -27,27 +73,101 @@ kiln proto \
   -C bridge.config=bridge.yaml
 ```
 
+`examples/petstore/generate.sh` runs the whole chain for Petstore and is the
+worked example. Then register the bridge as a gRPC server:
+
 ```go
 client, err := sdk.NewClientWithResponses(baseURL) // address, credentials, HTTP settings
 bridge := petpbbridge.NewPetServiceBridge(client)
 
 petpb.RegisterPetServiceServer(server, bridge) // as it is, or
-svc, err := petpbsvc.NewPetServiceServer(bridge.Handlers(), hooks) // under protoc-gen-service
+svc, err := petpbsvc.NewPetServiceServer(bridge.Handlers(), petpbsvc.NopPetServiceHooks{}) // under protoc-gen-service
 ```
+
+The caller builds the SDK client, so no secret is in generated code or in
+`bridge.yaml`.
+
+## How it works
+
+```mermaid
+flowchart LR
+  classDef source stroke:#fcc005,stroke-width:2px
+  classDef messaging stroke:#4186f5,stroke-width:2px
+  spec[/"OpenAPI document"/]:::source --> onramp --> protos[/"protos with source routes"/]
+  spec --> sdkgen["oapi-codegen"] --> sdk["SDK: typed client"]
+  protos --> pb["protoc-gen-go, go-grpc"] --> server["gRPC service interface"]:::messaging
+  protos --> bridge["protoc-gen-bridge"]
+  spec --> bridge
+  bridge --> glue["converters and adapters"]
+  glue --> sdk
+  server --> glue
+```
+
+Three tools write the two sides from the OpenAPI document. protoc-gen-bridge
+reads the protos through kiln-abi and the document, and writes the code
+between them. There is no bridge runtime: the generated code comes from
+templates and depends only on the SDK, the protobuf library and gRPC. The
+design is in [docs/DESIGN.md](docs/DESIGN.md).
+
+From the protos it takes each method's HTTP rule and operationId, each field's
+JSON name and which methods only read. From `spec` it takes which schema a
+message pairs with, and which properties are required or optional.
+
+## What the generated code does
+
+Reads are on, writes are off until you say so. In the Petstore example,
+`bridge.yaml` switches on methods such as:
+
+```yaml
+writes:
+  - petstore.pet.v1.PetService.AddPet
+  - petstore.store.v1.StoreService.PlaceOrder
+```
+
+`bridge.report.md`, written beside the code, shows what was done with every
+method (columns: method, call, reads only, generated, switched on):
+
+```text
+| ModifyPetForm | updatePetWithForm: POST /pet/{pet_id} | no | yes | no |
+| UploadFile | uploadFile: POST /pet/{pet_id}/uploadImage | no | no | no |
+- UploadFile is not generated and returns UNIMPLEMENTED: its body is not JSON.
+```
+
+An HTTP status from the source becomes a gRPC code by one table: 400 and 422
+are INVALID_ARGUMENT, 403 PERMISSION_DENIED, 404 NOT_FOUND, 429
+RESOURCE_EXHAUSTED, 502 and 503 UNAVAILABLE, 504 DEADLINE_EXCEEDED. A 401 is
+INTERNAL, because the bridge's own credential was refused, not the caller's.
+An error never repeats the source's body. The full table is in
+[docs/DESIGN.md](docs/DESIGN.md).
+
+The adapter makes one call and does not retry. An integer id is a name such
+as `pets/10`; a name of the wrong form is INVALID_ARGUMENT before any call.
+29 cases in `examples/petstore/cases` check the exact HTTP request and the
+gRPC reply or code, against a local mock of the source API.
+
+## Configuration
+
+The plugin's parameters:
 
 | Parameter | Meaning |
 | --- | --- |
 | `lang` | `go`. Rust is not written yet. |
-| `spec` | The OpenAPI document of the source API. |
-| `sdk` | The Go import path of its SDK. |
+| `spec` | The OpenAPI document of the source API. Required. |
+| `sdk` | The Go import path of its SDK. Required. |
 | `service` | The Go module of protoc-gen-service's output; adds `Handlers()`. Optional. |
 | `config` | `bridge.yaml`; optional. |
 | `paths`, `module` | As protoc-gen-go. |
 
-Reads are on by default. A method that changes data answers
-PERMISSION_DENIED until `bridge.yaml` lists it under `writes`. A method the
-plugin cannot call answers UNIMPLEMENTED. `bridge.report.md`, written beside
-the code, lists both and every field that is not carried over.
+An unknown parameter is an error. `bridge.yaml` holds what the protos cannot say:
+
+| Key | Meaning |
+| --- | --- |
+| `writes` | The methods that may change data |
+| `fields` | A field's source property, where it is not the field's JSON name |
+| `ids` | The property with a resource's id, where more than one could be it |
+| `query` | A request field's parameter, where it is not the field's JSON name |
+
+A name in the file that matches nothing in the protos is an error.
 
 ## Repository layout
 
@@ -60,15 +180,21 @@ the code, lists both and every field that is not carried over.
 | `docs/` | The design and the progress |
 | `scripts/check-lines.sh` | Fails when a file passes 200 lines |
 
-## Development
+`just check` runs what CI runs: format, clippy, unit and golden tests, the
+Petstore example (generate, vet, test) and the line check.
 
-```sh
-just check   # everything below
-(cd protoc-gen-bridge && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test && kiln plugin test)
-(cd examples/petstore && ./generate.sh && cd go && go vet ./... && go test ./...)
-./scripts/check-lines.sh
-```
+## Status
+
+| Area | State |
+| --- | --- |
+| Go output, and the hook into protoc-gen-service (`Handlers()`) | Works, tested |
+| Rust output (progenitor SDK, prost types) | Not written |
+| Bodies that are not one JSON object; date, uuid, email and byte formats | Reported, not converted |
+| oneOf, allOf, nested resource patterns, OpenAPI 3.1, paging, specs larger than Petstore | Not supported or not tried |
+| Cache, database, events, MCP and Code Mode | Later layers, through protoc-gen-service |
+
+[docs/PROGRESS.md](docs/PROGRESS.md) has the open questions.
 
 ## License
 
-Apache-2.0.
+Apache-2.0. See [LICENSE](LICENSE).

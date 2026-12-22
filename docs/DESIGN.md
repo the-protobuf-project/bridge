@@ -92,6 +92,9 @@ gen/
       enums.bridge.enums.go          PetStateFromSDK and PetStateToSDK
 ```
 
+protoc-gen-service names its directory after the proto package, so its
+`petpbsvc` is at `gen/petstore/pet/v1/petpbsvc`.
+
 `bridgex` holds the status mapping and the id parsing, once, under what
 the Go packages of the run have in common. It is generated, not a runtime to
 depend on; when runtime-go gains the same package, the plugin can import

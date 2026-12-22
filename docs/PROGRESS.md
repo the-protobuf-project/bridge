@@ -1,6 +1,6 @@
 # Progress
 
-Branch `feat/bridge`. Nothing is pushed.
+Branch `feat/bridge`, pushed to the private repository. No `main`, no tags.
 
 ## Done
 
