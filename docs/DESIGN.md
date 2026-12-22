@@ -15,17 +15,7 @@ Nothing joins the two sides. protoc-gen-bridge is that join and nothing
 more: for each message a converter to and from the SDK's type, and for each
 method an adapter that calls the SDK and converts.
 
-```mermaid
-flowchart LR
-    spec[/"OpenAPI document"/] --> onramp --> protos[/"protos with source routes"/]
-    spec --> sdkgen["oapi-codegen"] --> sdk["SDK: typed client"]
-    protos --> pb["protoc-gen-go, go-grpc"] --> server["gRPC service interface"]
-    protos --> bridge["protoc-gen-bridge"]
-    spec --> bridge
-    bridge --> glue["converters and adapters"]
-    glue --> sdk
-    server --> glue
-```
+![The OpenAPI document goes to onramp for the protos and to an SDK generator for the client; protoc-gen-bridge reads both and writes the converters and adapters between them.](assets/pipeline.svg)
 
 There is no bridge runtime. All generated code comes from templates and
 depends only on the SDK, the protobuf library and gRPC.

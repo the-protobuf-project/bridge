@@ -38,9 +38,12 @@ repository. `feat/bridge`, where the work began, is at the same commit. No tags.
 - The whole document, 1,307 operations: onramp writes 46 packages and 641
   proto files; both SDKs, the protos' code and the bridge compile; `go vet`,
   `gofmt`, `cargo fmt --check` and `cargo clippy -D warnings` pass; a second
-  run is byte-identical. Generated: 522 methods in Go, 518 in Rust. The rest
+  run is byte-identical. Generated: 900 methods in Go, 889 in Rust. The rest
   are in the report and answer UNIMPLEMENTED.
-- 19 shared cases pass in both languages, against a local mock.
+- 22 shared cases pass in both languages, against a local mock.
+- A body that the request's own fields spread over (the rule's body is
+  `*`) and a reply that is the whole reply message are generated, from the
+  method itself and with no converter. They took 522 methods to 900 in Go.
 - What it changed in the plugin: SDK names follow oapi-codegen's and
   progenitor's rules exactly ("/" in an operationId, "+1"); a proto field
   with presence; a property the source marks read-only (a pointer in Go);
@@ -48,10 +51,10 @@ repository. `feat/bridge`, where the work began, is at the same commit. No tags.
   parts (one macro a file, the last writes tonic's impl); a long list of
   Rust files, split over index files.
 - Not kept in git and not in CI: the document and the SDKs are too large.
-- Not generated yet, by count: 327 bodies spread over the request's fields
-  (body `*`); 220 replies that are the whole message; about 100 replies that
-  do not pair; about 20 date-time parameters. A list of values that may each
-  be null is not converted.
+- Not generated yet, by count: 165 replies that do not pair with their
+  field; 93 lists inside an object (`total_count` beside the list); 51
+  parameters, mostly date-time; 49 bodies; 29 replies that are a union. A
+  list of values that may each be null is not converted.
 - A Rust message with very many long fields can still pass 200 lines after
   rustfmt; `just github` fails if one does. None does today.
 - Wrong today: a license's `name` ("MIT License") becomes the resource name,
