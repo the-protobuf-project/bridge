@@ -30,6 +30,17 @@ jobs:
           toolchain: stable
           components: rustfmt, clippy
       - run: cargo fmt --check
+        working-directory: protoc-gen-bridge
       - run: cargo clippy --all-targets -- -D warnings
+        working-directory: protoc-gen-bridge
       - run: cargo test
+        working-directory: protoc-gen-bridge
       - run: kiln plugin test
+        working-directory: protoc-gen-bridge
+      - run: ./scripts/check-lines.sh
+      - name: Petstore example
+        working-directory: examples/petstore/go
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test ./...
