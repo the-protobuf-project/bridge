@@ -72,7 +72,7 @@ pub fn from(scope: &mut Scope, p: &Pair, out: &str, src: &str) -> Result<Field, 
                 f.make = format!("map[string]{}", scope.pb_kind(&p.kind)?);
             }
             if !required {
-                f.src = format!("bridgeDeref({src})");
+                f.src = format!("{}({src})", scope.helper("Deref"));
             }
         }
     }

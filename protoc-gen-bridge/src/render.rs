@@ -4,10 +4,9 @@
 //! Renders the model as Go: one template for each job, and files packed so
 //! that none passes the line limit.
 
-use crate::goexpr::Scope;
+use crate::goexpr::{Scope, Target};
 use crate::gofield::{self, Field, Layout};
 use crate::gonames::sdk;
-use crate::gotype::GoTypes;
 use crate::model::{Converter, Enum, Model, Rename, Service};
 use crate::pair::short;
 use askama::Template;
@@ -22,6 +21,7 @@ pub type Piece = (String, Imports);
 #[template(path = "go/convert.go.txt", escape = "none")]
 struct ConvertT<'a> {
     name: &'a str,
+    ty: String,
     schema: &'a str,
     sdk: String,
     from: Option<Vec<Field>>,
@@ -32,7 +32,8 @@ struct ConvertT<'a> {
 #[template(path = "go/enum.go.txt", escape = "none")]
 struct EnumT<'a> {
     name: &'a str,
-    prefix: &'a str,
+    ty: String,
+    prefix: String,
     values: &'a [Rename],
 }
 
@@ -40,6 +41,10 @@ struct EnumT<'a> {
 #[template(path = "go/service.go.txt", escape = "none")]
 struct ServiceT<'a> {
     name: &'a str,
+    pb: &'a str,
+    /// protoc-gen-service's package, when the bridge fills its handlers.
+    svc: Option<String>,
+    methods: Vec<&'a str>,
 }
 
 #[derive(Template)]
@@ -59,11 +64,12 @@ pub fn done<T: Template>(t: T, scope: Scope) -> Res<Piece> {
     Ok((t.render().map_err(|e| e.to_string())?, scope.imports))
 }
 
-pub fn converter(c: &Converter, types: &GoTypes, sdk_path: &str) -> Res<Piece> {
-    let mut scope = Scope::new(types, &c.file, sdk_path);
-    let name = types.ident(&c.message)?.1;
+pub fn converter(c: &Converter, target: &Target) -> Res<Piece> {
+    let mut scope = Scope::new(target, &c.file);
+    let name = target.types.ident(&c.message)?.1;
     let mut t = ConvertT {
         name,
+        ty: scope.pb(&c.message)?,
         schema: &c.schema,
         sdk: scope.sdk_type(&sdk(&c.schema)),
         from: None,
@@ -91,21 +97,38 @@ pub fn converter(c: &Converter, types: &GoTypes, sdk_path: &str) -> Res<Piece> {
     done(t, scope)
 }
 
-pub fn enumeration(e: &Enum, types: &GoTypes) -> Res<Piece> {
+pub fn enumeration(e: &Enum, target: &Target) -> Res<Piece> {
+    let mut scope = Scope::new(target, &e.file);
+    let pb = target.types.package(&e.file)?.name.clone();
     let t = EnumT {
-        name: types.ident(&e.name)?.1,
-        prefix: types.prefix(&e.name)?,
+        name: target.types.ident(&e.name)?.1,
+        ty: scope.pb(&e.name)?,
+        prefix: format!("{pb}.{}", target.types.prefix(&e.name)?),
         values: &e.values,
     };
-    Ok((t.render().map_err(|e| e.to_string())?, Imports::new()))
+    done(t, scope)
 }
 
-pub fn service(s: &Service, types: &GoTypes, sdk_path: &str) -> Res<Piece> {
-    let mut scope = Scope::new(types, &s.file, sdk_path);
+pub fn service(s: &Service, target: &Target) -> Res<Piece> {
+    let mut scope = Scope::new(target, &s.file);
     scope.sdk_type("");
+    let pb = target.types.package(&s.file)?;
+    scope.import(&pb.path, &pb.name);
+    let svc = match target.service {
+        "" => None,
+        module => {
+            let p = target.types.service(&s.file, module)?;
+            scope.import(&p.path, "");
+            Some(p.name)
+        }
+    };
+    let methods = s.ops.iter().map(|op| op.name.as_str()).collect();
     done(
         ServiceT {
             name: short(&s.name),
+            pb: &pb.name,
+            svc,
+            methods,
         },
         scope,
     )
@@ -130,25 +153,21 @@ pub fn helpers() -> Res<Piece> {
 
 /// Everything the model asks for, as (proto file, job, piece), in a fixed
 /// order. The job names the file a piece goes to.
-pub fn pieces(
-    m: &Model,
-    types: &GoTypes,
-    sdk_path: &str,
-) -> Res<Vec<(String, &'static str, Piece)>> {
+pub fn pieces(m: &Model, target: &Target) -> Res<Vec<(String, &'static str, Piece)>> {
     let mut out = Vec::new();
     for s in &m.services {
-        out.push((s.file.clone(), "service", service(s, types, sdk_path)?));
+        out.push((s.file.clone(), "service", service(s, target)?));
         for op in &s.ops {
-            if let Some(piece) = crate::gomethod::method(s, op, types, sdk_path)? {
+            if let Some(piece) = crate::gomethod::method(s, op, target)? {
                 out.push((s.file.clone(), "methods", piece));
             }
         }
     }
     for c in &m.converters {
-        out.push((c.file.clone(), "convert", converter(c, types, sdk_path)?));
+        out.push((c.file.clone(), "convert", converter(c, target)?));
     }
     for e in &m.enums {
-        out.push((e.file.clone(), "enums", enumeration(e, types)?));
+        out.push((e.file.clone(), "enums", enumeration(e, target)?));
     }
     Ok(out)
 }

@@ -16,6 +16,9 @@ pub struct Params {
     pub spec: String,
     /// The Go import path of the SDK that oapi-codegen made from spec.
     pub sdk: String,
+    /// The Go module of protoc-gen-service's output, when the bridge is to
+    /// fill its handlers; "" for none.
+    pub service: String,
     /// As protoc-gen-go: put each file beside its proto.
     pub source_relative: bool,
     /// As protoc-gen-go: the prefix to take off each Go import path.
@@ -32,6 +35,7 @@ pub fn parse(raw: &BTreeMap<String, String>) -> Result<Params, String> {
             "config" => p.config = value.clone(),
             "spec" => p.spec = value.clone(),
             "sdk" => p.sdk = value.clone(),
+            "service" => p.service = value.clone(),
             "module" => p.module = value.clone(),
             "paths" => match value.as_str() {
                 "source_relative" => p.source_relative = true,
@@ -40,7 +44,7 @@ pub fn parse(raw: &BTreeMap<String, String>) -> Result<Params, String> {
             },
             other => {
                 return Err(format!(
-                    "unknown parameter {other}: want lang, spec, sdk, config, paths or module"
+                    "unknown parameter {other}: want lang, spec, sdk, service, config, paths or module"
                 ));
             }
         }

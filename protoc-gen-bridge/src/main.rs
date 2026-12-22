@@ -23,6 +23,7 @@ mod goexpr;
 mod gofield;
 mod gomethod;
 mod gonames;
+mod gopath;
 mod gotype;
 mod model;
 mod names;

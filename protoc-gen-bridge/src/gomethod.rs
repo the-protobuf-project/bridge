@@ -3,10 +3,9 @@
 
 //! Renders one method of a bridge as Go.
 
-use crate::goexpr::Scope;
+use crate::goexpr::{Scope, Target};
 use crate::gofield::{self, Field, Layout};
 use crate::gonames::{pb, sdk};
-use crate::gotype::GoTypes;
 use crate::model::{Op, Service};
 use crate::pair::short;
 use crate::render::{Piece, done};
@@ -31,11 +30,11 @@ struct MethodT<'a> {
 
 /// One method. None for a method with no call, which the embedded
 /// Unimplemented server answers.
-pub fn method(s: &Service, op: &Op, types: &GoTypes, sdk_path: &str) -> Res<Option<Piece>> {
+pub fn method(s: &Service, op: &Op, target: &Target) -> Res<Option<Piece>> {
     if !op.unsupported.is_empty() {
         return Ok(None);
     }
-    let mut scope = Scope::new(types, &s.file, sdk_path);
+    let mut scope = Scope::new(target, &s.file);
     scope.import("context", "");
     let (input, output) = (scope.pb(&op.input)?, scope.pb(&op.output)?);
     let mut t = MethodT {
@@ -55,6 +54,7 @@ pub fn method(s: &Service, op: &Op, types: &GoTypes, sdk_path: &str) -> Res<Opti
         scope.import("google.golang.org/grpc/status", "");
         return done(t, scope).map(Some);
     }
+    scope.helper("");
     let mut args = vec!["ctx".to_owned()];
     for a in &op.args {
         args.push(scope.to(&a.kind, &format!("req.Get{}()", pb(&a.field)))?.0);

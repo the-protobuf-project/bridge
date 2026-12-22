@@ -5,9 +5,10 @@
 //! document, builds the model, and writes it in the language asked for.
 
 use crate::build::Builder;
+use crate::goexpr::Target;
 use crate::model::Model;
 use crate::pair::Pairer;
-use crate::{config, convert, enums, gotype, names, pack, params, render, spec};
+use crate::{config, convert, enums, gopath, gotype, names, pack, params, render, spec};
 use askama::Template;
 use kiln_abi::header::{self, Info};
 use kiln_abi::plugin::{Gen, GenResult};
@@ -66,42 +67,60 @@ pub fn generate(g: &Gen) -> GenResult {
 }
 
 fn write_go(g: &Gen, model: &Model, types: &gotype::GoTypes, p: &params::Params) -> GenResult {
-    let pieces = render::pieces(model, types, &p.sdk)?;
+    let files: Vec<&str> = g.files_to_generate().iter().map(|f| f.name()).collect();
+    let shared = gopath::shared(types, &files)?;
+    let target = Target {
+        types,
+        sdk: &p.sdk,
+        helpers: &shared.path,
+        service: &p.service,
+    };
+    let pieces = render::pieces(model, &target)?;
     let mut jobs: BTreeMap<(&str, &str), Vec<&render::Piece>> = BTreeMap::new();
     for (file, job, piece) in &pieces {
         jobs.entry((file.as_str(), job)).or_default().push(piece);
     }
-    let mut helped = BTreeSet::new();
-    let helpers = render::helpers()?;
-    for ((file, job), list) in jobs {
+    let head = |source: &str| {
         let info = Info {
             plugin_version: crate::VERSION.into(),
             compiler: g.compiler(),
-            source: file.to_owned(),
+            source: source.to_owned(),
             ..Info::default()
         };
-        let head = header::render("//", &info);
-        let pkg = types.package(file)?;
-        let dir = gotype::dir(file, pkg, p.source_relative, &p.module)?;
+        header::render("//", &info)
+    };
+    let mut out = Vec::new();
+    for ((file, job), list) in jobs {
+        let pkg = types.bridge(file)?;
+        let dir = gopath::dir(file, &pkg, p.source_relative, &p.module)?;
         let base = file
             .rsplit('/')
             .next()
             .unwrap_or(file)
             .trim_end_matches(".proto");
-        let mut out = pack::files(base, job, &head, &pkg.name, &list)?;
-        if helped.insert(pkg.path.clone()) {
-            out.extend(pack::files("", "helpers", &head, &pkg.name, &[&helpers])?);
+        for (name, content) in pack::files(base, job, &head(file), &pkg.name, &list)? {
+            out.push((format!("{dir}/{name}"), content));
         }
-        for (name, content) in out {
-            g.write(
-                if dir.is_empty() {
-                    name
-                } else {
-                    format!("{dir}/{name}")
-                },
-                content,
-            );
+    }
+    if let Some(first) = files.first().filter(|_| !out.is_empty()) {
+        let dir = gopath::dir(
+            &gopath::common(&files),
+            &shared,
+            p.source_relative,
+            &p.module,
+        )?;
+        for (name, content) in pack::files(
+            "",
+            "helpers",
+            &head(first),
+            &shared.name,
+            &[&render::helpers()?],
+        )? {
+            out.push((format!("{dir}/{name}"), content));
         }
+    }
+    for (name, content) in out {
+        g.write(name.trim_start_matches('/').to_owned(), content);
     }
     Ok(())
 }

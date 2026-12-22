@@ -4,7 +4,8 @@
 #
 # Fails when a file is longer than 200 lines: hand-written, a template, or
 # written by protoc-gen-bridge. Not checked: lock files, licences, and what
-# other tools write (onramp's protos, protoc-gen-go's and oapi-codegen's Go,
+# other tools write (onramp's protos, the Go of protoc-gen-go, oapi-codegen
+# and protoc-gen-service,
 # and the OpenAPI documents of other projects).
 set -eu
 cd "$(dirname "$0")/.."
@@ -13,8 +14,8 @@ bad=0
 for f in $(git ls-files --cached --others --exclude-standard); do
   [ -f "$f" ] || continue
   case "$f" in
-    *.lock | *.sum | LICENSE | NOTICE) continue ;;
-    *.pb.go | *.gen.go | *.proto | */openapi.json | */openapi.yaml) continue ;;
+    *.lock | *.sum | LICENSE | NOTICE | *.svg) continue ;;
+    *.pb.go | *.gen.go | *.svc.go | *.proto | */openapi.json | */openapi.yaml) continue ;;
   esac
   n=$(wc -l < "$f")
   if [ "$n" -gt "$max" ]; then

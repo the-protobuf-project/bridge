@@ -20,10 +20,10 @@ func (b *{{ service }}Bridge) {{ op.name }}(ctx context.Context, req *{{ input }
 {%- endif %}
 	r, err := b.sdk.{{ call }}
 	if err != nil {
-		return nil, bridgeCallError(err)
+		return nil, bridgex.CallError(err)
 	}
 	if r.StatusCode() != {{ op.status }} {
-		return nil, bridgeStatusError("{{ op.id }}", r.StatusCode(), {{ post }})
+		return nil, bridgex.StatusError("{{ op.id }}", r.StatusCode(), {{ post }})
 	}
 	out := &{{ output }}{}
 {%- if let Some(f) = reply %}{% call fields::from(f) %}{% endcall %}{% endif %}

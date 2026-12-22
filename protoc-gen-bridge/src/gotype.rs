@@ -19,6 +19,8 @@ pub struct GoPackage {
 #[derive(Debug, Default)]
 pub struct GoTypes {
     packages: HashMap<String, GoPackage>,
+    /// A proto file's package, such as "petstore.pet.v1".
+    protos: HashMap<String, String>,
     /// The full name of a message or an enum to its file and its Go name.
     messages: HashMap<String, (String, String)>,
     /// An enum's full name to what its values' Go names start with.
@@ -37,6 +39,8 @@ impl GoTypes {
             if let Some(pkg) = parse(&option) {
                 out.packages.insert(f.name().to_owned(), pkg);
             }
+            out.protos
+                .insert(f.name().to_owned(), f.package().to_owned());
             for m in &f.message_type {
                 out.message(f.name(), f.package(), "", m);
             }
@@ -96,6 +100,31 @@ impl GoTypes {
         })
     }
 
+    /// The Go package of a file's bridge code: beside the protos' own, as
+    /// protoc-gen-service puts its "svc" package.
+    pub fn bridge(&self, file: &str) -> Result<GoPackage, String> {
+        let pb = self.package(file)?;
+        Ok(GoPackage {
+            path: format!("{}/{}bridge", pb.path, pb.name),
+            name: format!("{}bridge", pb.name),
+        })
+    }
+
+    /// The Go package that protoc-gen-service writes for a file, under the
+    /// Go module it was given.
+    pub fn service(&self, file: &str, module: &str) -> Result<GoPackage, String> {
+        let pb = self.package(file)?;
+        let proto = self
+            .protos
+            .get(file)
+            .map(|p| p.replace('.', "/"))
+            .unwrap_or_default();
+        Ok(GoPackage {
+            path: format!("{module}/{proto}/{}svc", pb.name),
+            name: format!("{}svc", pb.name),
+        })
+    }
+
     /// The proto file and the Go name of a message or an enum. A name that
     /// is not written as the style guide asks is an error, since
     /// protoc-gen-go would rewrite it.
@@ -138,31 +167,6 @@ fn parse(option: &str) -> Option<GoPackage> {
     })
 }
 
-/// The directory of a file's Go code, as protoc-gen-go chooses it.
-pub fn dir(
-    proto: &str,
-    pkg: &GoPackage,
-    source_relative: bool,
-    module: &str,
-) -> Result<String, String> {
-    if source_relative {
-        return Ok(proto
-            .rsplit_once('/')
-            .map(|(d, _)| d.to_owned())
-            .unwrap_or_default());
-    }
-    if module.is_empty() {
-        return Ok(pkg.path.clone());
-    }
-    match pkg.path.strip_prefix(module) {
-        Some(rest) => Ok(rest.trim_start_matches('/').to_owned()),
-        None => Err(format!(
-            "{proto}: the Go package {} is not in the module {module}",
-            pkg.path
-        )),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -176,20 +180,5 @@ mod tests {
         );
         assert_eq!(parse("example.com/gen/pet-v1").unwrap().name, "pet_v1");
         assert_eq!(parse(""), None);
-    }
-
-    #[test]
-    fn output_directory() {
-        let p = parse("example.com/gen/pet/v1;petpb").unwrap();
-        assert_eq!(dir("a/b/c.proto", &p, true, "").unwrap(), "a/b");
-        assert_eq!(
-            dir("a/b/c.proto", &p, false, "").unwrap(),
-            "example.com/gen/pet/v1"
-        );
-        assert_eq!(
-            dir("a/b/c.proto", &p, false, "example.com/gen").unwrap(),
-            "pet/v1"
-        );
-        assert!(dir("a/b/c.proto", &p, false, "other.com").is_err());
     }
 }

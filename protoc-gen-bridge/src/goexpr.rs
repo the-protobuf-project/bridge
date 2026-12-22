@@ -11,24 +11,54 @@ use std::collections::BTreeSet;
 
 type Res<T> = Result<T, String>;
 
+/// What a run generates against.
+pub struct Target<'a> {
+    pub types: &'a GoTypes,
+    /// The import path of the SDK.
+    pub sdk: &'a str,
+    /// The import path of the shared helpers package, bridgex.
+    pub helpers: &'a str,
+    /// The Go module of protoc-gen-service's output, or "" for none.
+    pub service: &'a str,
+}
+
 /// The Go file being written: its proto file, and what it imports so far.
 pub struct Scope<'a> {
     pub types: &'a GoTypes,
     pub file: &'a str,
-    /// The import path of the SDK.
-    pub sdk: &'a str,
+    sdk: &'a str,
+    helpers: &'a str,
     /// Import path and alias ("" for none).
     pub imports: BTreeSet<(String, String)>,
 }
 
 impl<'a> Scope<'a> {
-    pub fn new(types: &'a GoTypes, file: &'a str, sdk: &'a str) -> Self {
+    pub fn new(t: &Target<'a>, file: &'a str) -> Self {
         Scope {
-            types,
+            types: t.types,
             file,
-            sdk,
+            sdk: t.sdk,
+            helpers: t.helpers,
             imports: BTreeSet::new(),
         }
+    }
+
+    /// A function of the shared helpers package, qualified.
+    pub fn helper(&mut self, name: &str) -> String {
+        self.import(self.helpers, "");
+        format!("bridgex.{name}")
+    }
+
+    /// The name that a message's or an enum's converters start with,
+    /// qualified when they are in another bridge package than this file.
+    pub fn conv(&mut self, full: &str) -> Res<String> {
+        let (file, ident) = self.types.ident(full)?;
+        let (here, there) = (self.types.bridge(self.file)?, self.types.bridge(file)?);
+        if here.path == there.path {
+            return Ok(ident.to_owned());
+        }
+        self.import(&there.path, "");
+        Ok(format!("{}.{ident}", there.name))
     }
 
     pub fn import(&mut self, path: &str, alias: &str) {
@@ -41,14 +71,10 @@ impl<'a> Scope<'a> {
         format!("sdk.{name}")
     }
 
-    /// The Go name of a message or an enum, qualified when it is in another
-    /// Go package than this file.
+    /// The Go name of a message or an enum, qualified by its package.
     pub fn pb(&mut self, full: &str) -> Res<String> {
         let (file, ident) = self.types.ident(full)?;
-        let (here, there) = (self.types.package(self.file)?, self.types.package(file)?);
-        if here.path == there.path {
-            return Ok(ident.to_owned());
-        }
+        let there = self.types.package(file)?;
         let (path, name) = (there.path.clone(), there.name.clone());
         self.import(&path, &name);
         Ok(format!("{name}.{ident}"))
@@ -94,10 +120,10 @@ impl<'a> Scope<'a> {
                 format,
             } if pb_scalar(proto) == sdk_scalar(source, format) => x.to_owned(),
             Kind::Scalar { proto, .. } => format!("{}({x})", pb_scalar(proto)),
-            Kind::Enum { name, .. } => format!("{}FromSDK(string({x}))", self.pb(name)?),
+            Kind::Enum { name, .. } => format!("{}FromSDK(string({x}))", self.conv(name)?),
             Kind::Message { name, .. } => match ptr {
-                Some(p) => format!("{}FromSDK({p})", self.pb(name)?),
-                None => format!("{}FromSDK(&{x})", self.pb(name)?),
+                Some(p) => format!("{}FromSDK({p})", self.conv(name)?),
+                None => format!("{}FromSDK(&{x})", self.conv(name)?),
             },
             Kind::Timestamp => {
                 self.import("google.golang.org/protobuf/types/known/timestamppb", "");
@@ -126,19 +152,22 @@ impl<'a> Scope<'a> {
                 (format!("{}({x})", sdk_scalar(source, format)), false)
             }
             Kind::Enum { name, .. } => (
-                format!("{}({}ToSDK({x}))", self.sdk_kind(kind), self.pb(name)?),
+                format!("{}({}ToSDK({x}))", self.sdk_kind(kind), self.conv(name)?),
                 false,
             ),
-            Kind::Message { name, .. } => (format!("{}ToSDK({x})", self.pb(name)?), true),
+            Kind::Message { name, .. } => (format!("{}ToSDK({x})", self.conv(name)?), true),
             Kind::Timestamp => (format!("{x}.AsTime()"), false),
             Kind::Id {
                 prefix,
                 source,
                 format,
-            } if source == "integer" => (
-                format!("bridgeID[{}]({prefix:?}, {x})", sdk_scalar(source, format)),
-                true,
-            ),
+            } if source == "integer" => {
+                let id = self.helper("ID");
+                (
+                    format!("{id}[{}]({prefix:?}, {x})", sdk_scalar(source, format)),
+                    true,
+                )
+            }
             Kind::Id { prefix, .. } => {
                 self.import("strings", "");
                 (format!("strings.TrimPrefix({x}, {prefix:?})"), false)
