@@ -41,6 +41,7 @@ depends only on the SDK, the protobuf library and gRPC.
   required (a value in the SDK) or optional (a pointer), and each
   parameter's place.
 - `sdk=`: the Go import path of the SDK.
+- `service=`: the Go module of protoc-gen-service's output; optional.
 - `config=`: `bridge.yaml`, for what neither input says. It never holds a
   secret.
 
@@ -75,20 +76,47 @@ oapi-codegen's rules) and expressions (`src/goexpr.rs`). Templates under
 
 ## Generated files
 
-For each proto file, beside protoc-gen-go's output:
+The layout follows protoc-gen-service, which puts its code in a package
+beside the protos' own (`petpbsvc`). The bridge's is `petpbbridge`:
 
-| File | Holds |
-| --- | --- |
-| `NAME.bridge.go` | `XxxBridge`, which embeds `UnimplementedXxxServer`, and its constructor |
-| `NAME.bridge.methods.go` | one adapter for each method |
-| `NAME.bridge.convert.go` | `MsgFromSDK` and `MsgToSDK` for each paired message |
-| `NAME.bridge.enums.go` | `EnumFromSDK` and `EnumToSDK` for each enum with wire values |
-| `bridge.helpers.go` | once per Go package: status mapping and id parsing |
-| `bridge.report.md` | once: what was generated, what was not, and why |
+```text
+gen/
+  bridgex/bridge.helpers.go          shared by every bridge of the run
+  bridge.report.md                   what was generated, what was not, why
+  pet/v1/
+    pet.pb.go ...                    protoc-gen-go, protoc-gen-go-grpc
+    petpbbridge/
+      pet_service.bridge.go          PetServiceBridge, its constructor, Handlers
+      pet_service.bridge.methods.go  one adapter for each method
+      pet.bridge.convert.go          PetFromSDK and PetToSDK
+      enums.bridge.enums.go          PetStateFromSDK and PetStateToSDK
+```
+
+`bridgex` holds the status mapping and the id parsing, once, under what
+the Go packages of the run have in common. It is generated, not a runtime to
+depend on; when runtime-go gains the same package, the plugin can import
+that instead.
 
 No file passes 200 lines. A job that would is split into numbered files
-(`NAME.bridge.methods1.go`), and the plugin fails if one piece alone is
-too long. `scripts/check-lines.sh` checks the repository the same way.
+(`pet_service.bridge.methods1.go`), and the plugin fails if one piece alone
+is too long. `scripts/check-lines.sh` checks the repository the same way.
+
+## The hook into protoc-gen-service
+
+`XxxBridge` implements the gRPC server interface, so it can be registered
+as it is. With `service=<go module of protoc-gen-service's output>` it also
+gets `Handlers()`, which returns protoc-gen-service's `XxxHandlers` filled
+with the bridge's methods:
+
+```go
+bridge := petpbbridge.NewPetServiceBridge(client)
+server, err := petpbsvc.NewPetServiceServer(bridge.Handlers(), petpbsvc.NopPetServiceHooks{})
+```
+
+The service layer then runs its checks, hooks, error translation and
+registration (gRPC, REST, MCP) around each call to the source API, and its
+cache and application shell apply unchanged. The bridge stays the innermost
+step and knows nothing of them.
 
 ## Rules the generated code keeps
 
@@ -133,8 +161,8 @@ too long. `scripts/check-lines.sh` checks the repository the same way.
 
 ## Later layers
 
-Cache, database, events, service's handlers, MCP and Code Mode wrap the
-generated server. They are the existing plugins' work and add nothing to
+Cache, database, events, MCP and Code Mode wrap the server through
+protoc-gen-service. They are the existing plugins' work and add nothing to
 the core here.
 
 ## Open questions

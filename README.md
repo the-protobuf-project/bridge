@@ -29,7 +29,10 @@ kiln proto \
 
 ```go
 client, err := sdk.NewClientWithResponses(baseURL) // address, credentials, HTTP settings
-petpb.RegisterPetServiceServer(server, petpb.NewPetServiceBridge(client))
+bridge := petpbbridge.NewPetServiceBridge(client)
+
+petpb.RegisterPetServiceServer(server, bridge) // as it is, or
+svc, err := petpbsvc.NewPetServiceServer(bridge.Handlers(), hooks) // under protoc-gen-service
 ```
 
 | Parameter | Meaning |
@@ -37,6 +40,7 @@ petpb.RegisterPetServiceServer(server, petpb.NewPetServiceBridge(client))
 | `lang` | `go`. Rust is not written yet. |
 | `spec` | The OpenAPI document of the source API. |
 | `sdk` | The Go import path of its SDK. |
+| `service` | The Go module of protoc-gen-service's output; adds `Handlers()`. Optional. |
 | `config` | `bridge.yaml`; optional. |
 | `paths`, `module` | As protoc-gen-go. |
 

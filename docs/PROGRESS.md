@@ -5,7 +5,10 @@ Branch `feat/bridge`. Nothing is pushed.
 ## Done
 
 - The plugin, in `protoc-gen-bridge/`: Rust on kiln-abi, askama templates.
-- Go output: converters, adapters, enum tables, helpers, the report.
+- Go output: converters, adapters, enum tables, the report, in a package of
+  its own beside the protos' (`petpbbridge`), with one shared `bridgex`.
+- The hook into protoc-gen-service: `Handlers()` fills its handlers, tested
+  in `examples/petstore/go/service_test.go`.
 - Petstore example (`examples/petstore`): the SDK from oapi-codegen v2.9.0,
   the protos from onramp, the bridge, and a test that runs the generated
   server against a local mock of the source API.
@@ -29,8 +32,9 @@ Branch `feat/bridge`. Nothing is pushed.
 - OpenAPI 3.1 documents (`type` as a list).
 - A larger spec than Petstore.
 - Paging: page_size and page_token are not sent, and say so in the report.
-- Wrapping layers: service handlers, cache, database, events, MCP,
-  Code Mode. GraphQL sources.
+- protoc-gen-service's application shell (Go needs `store=true` today),
+  and the cache, database, events, MCP and Code Mode layers over it.
+  GraphQL sources.
 
 ## To decide
 
@@ -40,6 +44,7 @@ Branch `feat/bridge`. Nothing is pushed.
    here.
 2. onramp: a schema with both `name` and `displayName` gives two fields
    with one JSON name, which kiln rejects. To report with a small example.
-3. Other generators' files pass 200 lines (protoc-gen-go, oapi-codegen).
+3. Other generators' files pass 200 lines (protoc-gen-go, oapi-codegen,
+   protoc-gen-service).
    They are exempt from the check by file name.
 4. The local onramp branch `feat/bridge-map` is not used and can go.
