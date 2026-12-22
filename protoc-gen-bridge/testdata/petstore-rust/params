@@ -1,0 +1,1 @@
+lang=rust,spec=testdata/petstore/openapi.json,sdk=petstore_sdk,config=testdata/petstore/bridge.yaml

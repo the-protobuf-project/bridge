@@ -1,0 +1,51 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package petstore.pet.v1;
+
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "petstore/pet/v1/enums.proto";
+import "petstore/pet/v1/types.proto";
+
+option go_package = "example.com/petstore/gen/pet/v1;petpb";
+option java_multiple_files = true;
+option java_outer_classname = "PetProto";
+option java_package = "com.petstore.pet.v1";
+
+// Pet is a pet resource.
+message Pet {
+  option (google.api.resource) = {
+    type: "petstore.example.com/Pet"
+    pattern: "pets/{pet}"
+    singular: "pet"
+    plural: "pets"
+  };
+
+  // The resource name of the pet.
+  // Format: pets/{pet}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The display name of the pet.
+  string display_name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The category of the pet.
+  Category category = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The photo uris of the pet.
+  repeated string photo_uris = 4 [
+    (google.api.field_behavior) = REQUIRED,
+    json_name = "photoUrls"
+  ];
+
+  // The tags of the pet.
+  repeated Tag tags = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // pet status in the store
+  PetState state = 6 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    json_name = "status"
+  ];
+}
