@@ -13,7 +13,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	petpb "example.com/petstore/gen/pet/v1"
+	"example.com/petstore/gen/pet/v1"
 	"example.com/petstore/gen/pet/v1/petpbbridge"
 	"example.com/petstore/gen/petstore/pet/v1/petpbsvc"
 	"example.com/petstore/sdk"

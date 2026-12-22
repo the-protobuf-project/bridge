@@ -11,8 +11,8 @@ package userpbbridge
 import (
 	"fmt"
 
-	userpb "example.com/petstore/gen/user/v1"
-	sdk "example.com/petstore/sdk"
+	"example.com/petstore/gen/user/v1"
+	"example.com/petstore/sdk"
 )
 
 // UserFromSDK converts the source API's User to the message User.

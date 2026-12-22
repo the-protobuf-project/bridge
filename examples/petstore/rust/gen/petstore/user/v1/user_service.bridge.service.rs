@@ -6,6 +6,9 @@
 //
 // github.com/the-protobuf-project/bridge
 
+// The protos may mark a field as deprecated; the bridge still carries it.
+#![allow(deprecated)]
+
 #[allow(unused_imports)]
 use super::*;
 
@@ -13,32 +16,32 @@ use super::*;
 /// SDK. A method it has no call for returns UNIMPLEMENTED; bridge.report.md
 /// lists each one and why.
 pub struct UserServiceBridge {
-    client: sdk::Client,
+    client: petstore_sdk::Client,
 }
 
 impl UserServiceBridge {
     /// Returns a UserService that calls the source API with client. The client
     /// carries the address, the credentials and the HTTP settings; the bridge
     /// adds none.
-    pub fn new(client: sdk::Client) -> Self {
+    pub fn new(client: petstore_sdk::Client) -> Self {
         Self { client }
     }
 }
 
 #[tonic::async_trait]
-impl proto::petstore::user::v1::user_service_server::UserService for UserServiceBridge {
+impl crate::petstore::user::v1::user_service_server::UserService for UserServiceBridge {
     async fn add_user(
         &self,
-        _request: tonic::Request<proto::petstore::user::v1::AddUserRequest>,
-    ) -> Result<tonic::Response<proto::petstore::user::v1::AddUserResponse>, tonic::Status> {
+        _request: tonic::Request<crate::petstore::user::v1::AddUserRequest>,
+    ) -> Result<tonic::Response<crate::petstore::user::v1::AddUserResponse>, tonic::Status> {
         Err(tonic::Status::permission_denied(
             "AddUser changes data and is not switched on: list it under writes in bridge.yaml",
         ))
     }
     async fn add_users_list_input(
         &self,
-        _request: tonic::Request<proto::petstore::user::v1::AddUsersListInputRequest>,
-    ) -> Result<tonic::Response<proto::petstore::user::v1::AddUsersListInputResponse>, tonic::Status>
+        _request: tonic::Request<crate::petstore::user::v1::AddUsersListInputRequest>,
+    ) -> Result<tonic::Response<crate::petstore::user::v1::AddUsersListInputResponse>, tonic::Status>
     {
         Err(tonic::Status::unimplemented(
             "AddUsersListInput has no call to the source API; see bridge.report.md",
@@ -46,24 +49,24 @@ impl proto::petstore::user::v1::user_service_server::UserService for UserService
     }
     async fn login_user(
         &self,
-        request: tonic::Request<proto::petstore::user::v1::LoginUserRequest>,
-    ) -> Result<tonic::Response<proto::petstore::user::v1::LoginUserResponse>, tonic::Status> {
+        request: tonic::Request<crate::petstore::user::v1::LoginUserRequest>,
+    ) -> Result<tonic::Response<crate::petstore::user::v1::LoginUserResponse>, tonic::Status> {
         user_service_login_user(&self.client, request.into_inner())
             .await
             .map(tonic::Response::new)
     }
     async fn logout_user(
         &self,
-        request: tonic::Request<proto::petstore::user::v1::LogoutUserRequest>,
-    ) -> Result<tonic::Response<proto::petstore::user::v1::LogoutUserResponse>, tonic::Status> {
+        request: tonic::Request<crate::petstore::user::v1::LogoutUserRequest>,
+    ) -> Result<tonic::Response<crate::petstore::user::v1::LogoutUserResponse>, tonic::Status> {
         user_service_logout_user(&self.client, request.into_inner())
             .await
             .map(tonic::Response::new)
     }
     async fn find_user_name(
         &self,
-        request: tonic::Request<proto::petstore::user::v1::FindUserNameRequest>,
-    ) -> Result<tonic::Response<proto::petstore::user::v1::FindUserNameResponse>, tonic::Status>
+        request: tonic::Request<crate::petstore::user::v1::FindUserNameRequest>,
+    ) -> Result<tonic::Response<crate::petstore::user::v1::FindUserNameResponse>, tonic::Status>
     {
         user_service_find_user_name(&self.client, request.into_inner())
             .await
@@ -71,16 +74,16 @@ impl proto::petstore::user::v1::user_service_server::UserService for UserService
     }
     async fn modify_user(
         &self,
-        _request: tonic::Request<proto::petstore::user::v1::ModifyUserRequest>,
-    ) -> Result<tonic::Response<proto::petstore::user::v1::ModifyUserResponse>, tonic::Status> {
+        _request: tonic::Request<crate::petstore::user::v1::ModifyUserRequest>,
+    ) -> Result<tonic::Response<crate::petstore::user::v1::ModifyUserResponse>, tonic::Status> {
         Err(tonic::Status::permission_denied(
             "ModifyUser changes data and is not switched on: list it under writes in bridge.yaml",
         ))
     }
     async fn remove_user(
         &self,
-        _request: tonic::Request<proto::petstore::user::v1::RemoveUserRequest>,
-    ) -> Result<tonic::Response<proto::petstore::user::v1::RemoveUserResponse>, tonic::Status> {
+        _request: tonic::Request<crate::petstore::user::v1::RemoveUserRequest>,
+    ) -> Result<tonic::Response<crate::petstore::user::v1::RemoveUserResponse>, tonic::Status> {
         Err(tonic::Status::permission_denied(
             "RemoveUser changes data and is not switched on: list it under writes in bridge.yaml",
         ))

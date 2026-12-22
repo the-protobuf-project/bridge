@@ -10,8 +10,8 @@ package userpbbridge
 
 import (
 	"example.com/petstore/gen/petstore/user/v1/userpbsvc"
-	userpb "example.com/petstore/gen/user/v1"
-	sdk "example.com/petstore/sdk"
+	"example.com/petstore/gen/user/v1"
+	"example.com/petstore/sdk"
 )
 
 // UserServiceBridge answers UserService by calling the source API through its

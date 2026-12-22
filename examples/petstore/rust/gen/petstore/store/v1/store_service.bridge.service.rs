@@ -6,6 +6,9 @@
 //
 // github.com/the-protobuf-project/bridge
 
+// The protos may mark a field as deprecated; the bridge still carries it.
+#![allow(deprecated)]
+
 #[allow(unused_imports)]
 use super::*;
 
@@ -13,24 +16,24 @@ use super::*;
 /// SDK. A method it has no call for returns UNIMPLEMENTED; bridge.report.md
 /// lists each one and why.
 pub struct StoreServiceBridge {
-    client: sdk::Client,
+    client: petstore_sdk::Client,
 }
 
 impl StoreServiceBridge {
     /// Returns a StoreService that calls the source API with client. The client
     /// carries the address, the credentials and the HTTP settings; the bridge
     /// adds none.
-    pub fn new(client: sdk::Client) -> Self {
+    pub fn new(client: petstore_sdk::Client) -> Self {
         Self { client }
     }
 }
 
 #[tonic::async_trait]
-impl proto::petstore::store::v1::store_service_server::StoreService for StoreServiceBridge {
+impl crate::petstore::store::v1::store_service_server::StoreService for StoreServiceBridge {
     async fn find_inventory(
         &self,
-        request: tonic::Request<proto::petstore::store::v1::FindInventoryRequest>,
-    ) -> Result<tonic::Response<proto::petstore::store::v1::FindInventoryResponse>, tonic::Status>
+        request: tonic::Request<crate::petstore::store::v1::FindInventoryRequest>,
+    ) -> Result<tonic::Response<crate::petstore::store::v1::FindInventoryResponse>, tonic::Status>
     {
         store_service_find_inventory(&self.client, request.into_inner())
             .await
@@ -38,8 +41,8 @@ impl proto::petstore::store::v1::store_service_server::StoreService for StoreSer
     }
     async fn place_order(
         &self,
-        request: tonic::Request<proto::petstore::store::v1::PlaceOrderRequest>,
-    ) -> Result<tonic::Response<proto::petstore::store::v1::PlaceOrderResponse>, tonic::Status>
+        request: tonic::Request<crate::petstore::store::v1::PlaceOrderRequest>,
+    ) -> Result<tonic::Response<crate::petstore::store::v1::PlaceOrderResponse>, tonic::Status>
     {
         store_service_place_order(&self.client, request.into_inner())
             .await
@@ -47,8 +50,8 @@ impl proto::petstore::store::v1::store_service_server::StoreService for StoreSer
     }
     async fn find_order_id(
         &self,
-        request: tonic::Request<proto::petstore::store::v1::FindOrderIdRequest>,
-    ) -> Result<tonic::Response<proto::petstore::store::v1::FindOrderIdResponse>, tonic::Status>
+        request: tonic::Request<crate::petstore::store::v1::FindOrderIdRequest>,
+    ) -> Result<tonic::Response<crate::petstore::store::v1::FindOrderIdResponse>, tonic::Status>
     {
         store_service_find_order_id(&self.client, request.into_inner())
             .await
@@ -56,8 +59,8 @@ impl proto::petstore::store::v1::store_service_server::StoreService for StoreSer
     }
     async fn remove_order(
         &self,
-        _request: tonic::Request<proto::petstore::store::v1::RemoveOrderRequest>,
-    ) -> Result<tonic::Response<proto::petstore::store::v1::RemoveOrderResponse>, tonic::Status>
+        _request: tonic::Request<crate::petstore::store::v1::RemoveOrderRequest>,
+    ) -> Result<tonic::Response<crate::petstore::store::v1::RemoveOrderResponse>, tonic::Status>
     {
         Err(tonic::Status::permission_denied(
             "RemoveOrder changes data and is not switched on: list it under writes in bridge.yaml",

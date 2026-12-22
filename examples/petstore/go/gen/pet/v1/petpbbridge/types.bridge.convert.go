@@ -9,8 +9,8 @@
 package petpbbridge
 
 import (
-	petpb "example.com/petstore/gen/pet/v1"
-	sdk "example.com/petstore/sdk"
+	"example.com/petstore/gen/pet/v1"
+	"example.com/petstore/sdk"
 )
 
 // CategoryFromSDK converts the source API's Category to the message Category.

@@ -3,14 +3,17 @@
 /// SDK. A method it has no call for returns UNIMPLEMENTED; bridge.report.md
 /// lists each one and why.
 pub struct {{ name }}Bridge {
-    client: sdk::Client,
+{%- if idle %}
+    #[allow(dead_code)]
+{%- endif %}
+    client: {{ sdk }}::Client,
 }
 
 impl {{ name }}Bridge {
     /// Returns a {{ name }} that calls the source API with client. The client
     /// carries the address, the credentials and the HTTP settings; the bridge
     /// adds none.
-    pub fn new(client: sdk::Client) -> Self {
+    pub fn new(client: {{ sdk }}::Client) -> Self {
         Self { client }
     }
 }

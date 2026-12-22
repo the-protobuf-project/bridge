@@ -55,6 +55,7 @@ impl Pairer<'_> {
             shape,
             kind,
             presence: field.cardinality == "optional",
+            nullable: s.nullable,
         }
     }
 

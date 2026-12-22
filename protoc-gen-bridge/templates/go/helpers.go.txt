@@ -7,6 +7,11 @@ func Deref[T any](p *T) (v T) {
 	return v
 }
 
+// Ptr is a pointer to v, for a field that tells unset from zero.
+func Ptr[T any](v T) *T {
+	return &v
+}
+
 // ID is the number at the end of a resource name: 10 of "pets/10".
 func ID[T ~int | ~int32 | ~int64](prefix, name string) (T, error) {
 	n, err := strconv.ParseInt(strings.TrimPrefix(name, prefix), 10, 64)

@@ -10,8 +10,8 @@ package storepbbridge
 
 import (
 	"example.com/petstore/gen/petstore/store/v1/storepbsvc"
-	storepb "example.com/petstore/gen/store/v1"
-	sdk "example.com/petstore/sdk"
+	"example.com/petstore/gen/store/v1"
+	"example.com/petstore/sdk"
 )
 
 // StoreServiceBridge answers StoreService by calling the source API through its

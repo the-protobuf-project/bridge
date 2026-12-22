@@ -6,12 +6,15 @@
 //
 // github.com/the-protobuf-project/bridge
 
+// The protos may mark a field as deprecated; the bridge still carries it.
+#![allow(deprecated)]
+
 #[allow(unused_imports)]
 use super::*;
 
 /// Converts the source API's User to the message User.
-pub fn user_from_sdk(v: sdk::types::User) -> proto::petstore::user::v1::User {
-    proto::petstore::user::v1::User {
+pub fn user_from_sdk(v: petstore_sdk::types::User) -> crate::petstore::user::v1::User {
+    crate::petstore::user::v1::User {
         name: v
             .username
             .map(|x| bridgex::name("users/", x))

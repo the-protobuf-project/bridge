@@ -19,6 +19,9 @@ type Fields = Vec<(String, String)>;
 /// What a Rust run generates against.
 pub struct Target<'a> {
     pub types: &'a GoTypes,
+    /// The SDK's crate, and the module where prost's packages are mounted.
+    pub sdk: &'a str,
+    pub proto: &'a str,
 }
 
 #[derive(Template)]
@@ -45,7 +48,10 @@ struct EnumT<'a> {
 #[template(path = "rust/service.rs.txt", escape = "none")]
 struct ServiceT<'a> {
     name: &'a str,
+    sdk: &'a str,
     server: String,
+    /// No method of the service has a call that is switched on.
+    idle: bool,
     methods: Vec<Method>,
 }
 
@@ -68,8 +74,8 @@ impl Target<'_> {
             name,
             schema: &c.schema,
             func: conv(self.types, &c.message)?,
-            sdk: format!("sdk::types::{}", sdk_type(&c.schema)),
-            pb: pb_path(self.types, &c.message)?,
+            sdk: format!("{}::types::{}", self.sdk, sdk_type(&c.schema)),
+            pb: pb_path(self.types, self.proto, &c.message)?,
             from: None,
             to: None,
         };
@@ -131,20 +137,25 @@ impl Target<'_> {
 
     pub fn service(&self, s: &Service) -> Res<Piece> {
         let name = short(&s.name);
-        let module = module(self.types.proto_package(&s.file));
+        let module = module(self.proto, self.types.proto_package(&s.file));
         let mut methods = Vec::new();
         for op in &s.ops {
             let (arg, body) = method_body(name, op);
             methods.push(Method {
                 name: snake(&op.name),
                 arg,
-                input: pb_path(self.types, &op.input)?,
-                output: pb_path(self.types, &op.output)?,
+                input: pb_path(self.types, self.proto, &op.input)?,
+                output: pb_path(self.types, self.proto, &op.output)?,
                 body,
             });
         }
         piece(ServiceT {
             name,
+            sdk: self.sdk,
+            idle: s
+                .ops
+                .iter()
+                .all(|op| !op.unsupported.is_empty() || !op.enabled),
             server: format!("{module}::{}_server::{name}", snake(name)),
             methods,
         })

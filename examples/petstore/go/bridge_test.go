@@ -24,11 +24,11 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	petpb "example.com/petstore/gen/pet/v1"
+	"example.com/petstore/gen/pet/v1"
 	"example.com/petstore/gen/pet/v1/petpbbridge"
-	storepb "example.com/petstore/gen/store/v1"
+	"example.com/petstore/gen/store/v1"
 	"example.com/petstore/gen/store/v1/storepbbridge"
-	userpb "example.com/petstore/gen/user/v1"
+	"example.com/petstore/gen/user/v1"
 	"example.com/petstore/gen/user/v1/userpbbridge"
 	"example.com/petstore/sdk"
 )

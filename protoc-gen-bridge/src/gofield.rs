@@ -6,7 +6,7 @@
 
 use crate::goexpr::Scope;
 use crate::gonames::{is_set, pb};
-use crate::model::{Pair, Shape};
+use crate::model::{Kind, Pair, Shape};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Layout {
@@ -55,6 +55,9 @@ pub fn from(scope: &mut Scope, p: &Pair, out: &str, src: &str) -> Result<Field, 
         amp: "",
         fail: "",
     };
+    // A proto field that tells unset from zero is a pointer in Go, unless
+    // it is a message, which is one already.
+    let pointer = p.presence && !matches!(p.kind, Kind::Message { .. } | Kind::Timestamp);
     match (p.shape, p.required) {
         (Shape::One, true) => f.expr = scope.from(&p.kind, src, None)?,
         (Shape::One, false) => {
@@ -75,6 +78,9 @@ pub fn from(scope: &mut Scope, p: &Pair, out: &str, src: &str) -> Result<Field, 
                 f.src = format!("{}({src})", scope.helper("Deref"));
             }
         }
+    }
+    if pointer && p.shape == Shape::One {
+        f.expr = format!("{}({})", scope.helper("Ptr"), f.expr);
     }
     Ok(f)
 }

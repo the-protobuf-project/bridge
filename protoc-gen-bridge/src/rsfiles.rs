@@ -5,7 +5,6 @@
 //! and the pieces of each proto file by job, split so that none is long.
 
 use crate::model::Model;
-use crate::params::Params;
 use crate::render::Piece;
 use crate::rsmethod::method;
 use crate::rsrender::{Target, func};
@@ -30,8 +29,6 @@ struct FileT<'a> {
 #[template(path = "rust/root.rs.txt", escape = "none")]
 struct RootT<'a> {
     header: &'a str,
-    proto: &'a str,
-    sdk: &'a str,
     modules: Vec<(String, String)>,
 }
 
@@ -39,6 +36,7 @@ struct RootT<'a> {
 #[template(path = "rust/helpers.rs.txt", escape = "none")]
 struct HelpersT<'a> {
     header: &'a str,
+    sdk: &'a str,
 }
 
 /// Every file of a Rust run, as (name, content). head gives the header of a
@@ -46,7 +44,6 @@ struct HelpersT<'a> {
 pub fn files(
     m: &Model,
     target: &Target,
-    p: &Params,
     head: &dyn Fn(&str) -> String,
 ) -> Res<Vec<(String, String)>> {
     let mut jobs: BTreeMap<(&str, &str), Vec<Piece>> = BTreeMap::new();
@@ -56,7 +53,7 @@ pub fn files(
             .push(target.service(s)?);
         for op in &s.ops {
             let name = func(crate::pair::short(&s.name), op);
-            if let Some(piece) = method(target.types, name, op)? {
+            if let Some(piece) = method(target, name, op)? {
                 jobs.entry((&s.file, "methods")).or_default().push(piece);
             }
         }
@@ -98,13 +95,17 @@ pub fn files(
         }
     }
     modules.sort_by(|a, b| a.1.cmp(&b.1));
-    out.push(("bridgex.rs".to_owned(), render(HelpersT { header: &root })?));
+    out.push((
+        "bridgex.rs".to_owned(),
+        render(HelpersT {
+            header: &root,
+            sdk: target.sdk,
+        })?,
+    ));
     out.push((
         "bridge.rs".to_owned(),
         render(RootT {
             header: &root,
-            proto: &p.rust_proto,
-            sdk: &p.sdk,
             modules,
         })?,
     ));

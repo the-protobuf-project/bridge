@@ -8,15 +8,42 @@ use crate::gotype::GoTypes;
 use crate::model::Kind;
 use kiln_abi::naming::{rust_ident, snake};
 
-/// progenitor's name of a schema or an enum: capitals at each word.
+/// The words of a name as progenitor (typify, heck) splits it: at every
+/// character that is not a letter or a digit, where a small letter meets a
+/// capital, and before the last capital of a run that a small letter follows.
+fn words(s: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for part in s.split(|c: char| !c.is_ascii_alphanumeric()) {
+        let c: Vec<char> = part.chars().collect();
+        let mut word = String::new();
+        for i in 0..c.len() {
+            let lower_upper = i > 0 && c[i - 1].is_ascii_lowercase() && c[i].is_ascii_uppercase();
+            let run_end = i > 0
+                && c[i - 1].is_ascii_uppercase()
+                && c[i].is_ascii_uppercase()
+                && c.get(i + 1).is_some_and(char::is_ascii_lowercase);
+            if (lower_upper || run_end) && !word.is_empty() {
+                out.push(std::mem::take(&mut word));
+            }
+            word.push(c[i].to_ascii_lowercase());
+        }
+        if !word.is_empty() {
+            out.push(word);
+        }
+    }
+    out
+}
+
+/// progenitor's name of a schema or an enum: each word with a capital.
 pub fn sdk_type(s: &str) -> String {
-    crate::gonames::sdk(s)
+    let cap = |w: &String| w[..1].to_ascii_uppercase() + &w[1..];
+    words(s).iter().map(cap).collect()
 }
 
 /// progenitor's name of a property, a parameter or an operation. A Rust
 /// keyword gets an underscore after it.
 pub fn sdk_field(s: &str) -> String {
-    let name = snake(&crate::gonames::sdk(s));
+    let name = words(s).join("_");
     if rust_ident(&name) == name {
         name
     } else {
@@ -50,26 +77,26 @@ pub fn pb_scalar(proto: &str) -> &'static str {
     }
 }
 
-/// The module of a proto package, under proto, the module where the
-/// packages are mounted: "proto::petstore::pet::v1".
-pub fn module(package: &str) -> String {
+/// The module of a proto package, under root, the module where the
+/// packages are mounted: "crate::petstore::pet::v1".
+pub fn module(root: &str, package: &str) -> String {
     let parts = package.split('.').filter(|p| !p.is_empty()).map(rust_ident);
-    std::iter::once("proto".to_owned())
+    std::iter::once(root.to_owned())
         .chain(parts)
         .collect::<Vec<_>>()
         .join("::")
 }
 
-/// prost's path of a message or an enum: "proto::petstore::pet::v1::Pet".
+/// prost's path of a message or an enum: "crate::petstore::pet::v1::Pet".
 /// A message inside another is in the outer one's module.
-pub fn pb_path(types: &GoTypes, full: &str) -> Result<String, String> {
+pub fn pb_path(types: &GoTypes, root: &str, full: &str) -> Result<String, String> {
     let (file, ident) = types.ident(full)?;
     let mut names: Vec<&str> = ident.split('_').collect();
     let last = names.pop().unwrap_or_default();
     let inner: String = names.iter().map(|n| format!("{}::", snake(n))).collect();
     Ok(format!(
         "{}::{inner}{last}",
-        module(types.proto_package(file))
+        module(root, types.proto_package(file))
     ))
 }
 
@@ -98,5 +125,8 @@ mod tests {
         assert_eq!(sdk_field("photoUrls"), "photo_urls");
         assert_eq!(sdk_field("getPetById"), "get_pet_by_id");
         assert_eq!(sdk_field("type"), "type_");
+        assert_eq!(sdk_field("gists/list-comments"), "gists_list_comments");
+        assert_eq!(sdk_type("code-of-conduct"), "CodeOfConduct");
+        assert_eq!(sdk_type("HTMLUrl"), "HtmlUrl");
     }
 }

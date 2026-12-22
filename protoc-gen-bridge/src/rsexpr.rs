@@ -97,6 +97,12 @@ pub fn to(types: &GoTypes, kind: &Kind) -> Res<(Conv, bool)> {
 /// the SDK holds the value itself and not an Option of it.
 pub fn read(types: &GoTypes, p: &Pair, src: &str, always: bool) -> Res<String> {
     let c = from(types, &p.kind)?;
+    // progenitor holds a list or a map that may be null in an Option.
+    let src = &if p.shape != Shape::One && p.nullable {
+        format!("{src}.unwrap_or_default()")
+    } else {
+        src.to_owned()
+    };
     Ok(match (p.shape, always, optional(p)) {
         (Shape::One, true, true) => format!("Some({})", c.of(src)),
         (Shape::One, true, false) => c.of(src),
@@ -121,7 +127,24 @@ pub fn write(types: &GoTypes, p: &Pair, src: &str, always: bool) -> Res<String> 
     } else {
         ("", ".collect()")
     };
+    let many = match p.shape {
+        Shape::One => String::new(),
+        _ if matches!(c, Conv::Same) => src.to_owned(),
+        Shape::List => format!("{src}.into_iter(){}{collect}", c.map()),
+        Shape::Map if fallible => format!(
+            "{src}.into_iter().map(|(k, x)| {}.map(|y| (k, y))){collect}",
+            c.of("x")
+        ),
+        Shape::Map => format!(
+            "{src}.into_iter().map(|(k, x)| (k, {})){collect}",
+            c.of("x")
+        ),
+    };
     Ok(match (p.shape, always, optional(p)) {
+        (Shape::List | Shape::Map, ..) if p.nullable => {
+            format!("Some({many}).filter(|x| !x.is_empty())")
+        }
+        (Shape::List | Shape::Map, ..) => many,
         (Shape::One, true, true) => format!("{}{q}", c.of(&format!("{src}.unwrap_or_default()"))),
         (Shape::One, true, false) => format!("{}{q}", c.of(src)),
         (Shape::One, false, opt) => {
@@ -136,16 +159,5 @@ pub fn write(types: &GoTypes, p: &Pair, src: &str, always: bool) -> Res<String> 
                 if fallible { ".transpose()?" } else { "" }
             )
         }
-        (Shape::List, ..) if matches!(c, Conv::Same) => src.to_owned(),
-        (Shape::List, ..) => format!("{src}.into_iter(){}{collect}", c.map()),
-        (Shape::Map, ..) if matches!(c, Conv::Same) => src.to_owned(),
-        (Shape::Map, ..) if fallible => format!(
-            "{src}.into_iter().map(|(k, x)| {}.map(|y| (k, y))){collect}",
-            c.of("x")
-        ),
-        (Shape::Map, ..) => format!(
-            "{src}.into_iter().map(|(k, x)| (k, {})){collect}",
-            c.of("x")
-        ),
     })
 }

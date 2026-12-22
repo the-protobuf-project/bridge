@@ -6,6 +6,9 @@
 //
 // github.com/the-protobuf-project/bridge
 
+// The protos may mark a field as deprecated; the bridge still carries it.
+#![allow(deprecated)]
+
 #[allow(unused_imports)]
 use super::*;
 
@@ -13,40 +16,40 @@ use super::*;
 /// SDK. A method it has no call for returns UNIMPLEMENTED; bridge.report.md
 /// lists each one and why.
 pub struct PetServiceBridge {
-    client: sdk::Client,
+    client: petstore_sdk::Client,
 }
 
 impl PetServiceBridge {
     /// Returns a PetService that calls the source API with client. The client
     /// carries the address, the credentials and the HTTP settings; the bridge
     /// adds none.
-    pub fn new(client: sdk::Client) -> Self {
+    pub fn new(client: petstore_sdk::Client) -> Self {
         Self { client }
     }
 }
 
 #[tonic::async_trait]
-impl proto::petstore::pet::v1::pet_service_server::PetService for PetServiceBridge {
+impl crate::petstore::pet::v1::pet_service_server::PetService for PetServiceBridge {
     async fn modify_pet(
         &self,
-        request: tonic::Request<proto::petstore::pet::v1::ModifyPetRequest>,
-    ) -> Result<tonic::Response<proto::petstore::pet::v1::ModifyPetResponse>, tonic::Status> {
+        request: tonic::Request<crate::petstore::pet::v1::ModifyPetRequest>,
+    ) -> Result<tonic::Response<crate::petstore::pet::v1::ModifyPetResponse>, tonic::Status> {
         pet_service_modify_pet(&self.client, request.into_inner())
             .await
             .map(tonic::Response::new)
     }
     async fn add_pet(
         &self,
-        request: tonic::Request<proto::petstore::pet::v1::AddPetRequest>,
-    ) -> Result<tonic::Response<proto::petstore::pet::v1::AddPetResponse>, tonic::Status> {
+        request: tonic::Request<crate::petstore::pet::v1::AddPetRequest>,
+    ) -> Result<tonic::Response<crate::petstore::pet::v1::AddPetResponse>, tonic::Status> {
         pet_service_add_pet(&self.client, request.into_inner())
             .await
             .map(tonic::Response::new)
     }
     async fn find_pets_status(
         &self,
-        request: tonic::Request<proto::petstore::pet::v1::FindPetsStatusRequest>,
-    ) -> Result<tonic::Response<proto::petstore::pet::v1::FindPetsStatusResponse>, tonic::Status>
+        request: tonic::Request<crate::petstore::pet::v1::FindPetsStatusRequest>,
+    ) -> Result<tonic::Response<crate::petstore::pet::v1::FindPetsStatusResponse>, tonic::Status>
     {
         pet_service_find_pets_status(&self.client, request.into_inner())
             .await
@@ -54,8 +57,8 @@ impl proto::petstore::pet::v1::pet_service_server::PetService for PetServiceBrid
     }
     async fn find_pets_tags(
         &self,
-        request: tonic::Request<proto::petstore::pet::v1::FindPetsTagsRequest>,
-    ) -> Result<tonic::Response<proto::petstore::pet::v1::FindPetsTagsResponse>, tonic::Status>
+        request: tonic::Request<crate::petstore::pet::v1::FindPetsTagsRequest>,
+    ) -> Result<tonic::Response<crate::petstore::pet::v1::FindPetsTagsResponse>, tonic::Status>
     {
         pet_service_find_pets_tags(&self.client, request.into_inner())
             .await
@@ -63,16 +66,16 @@ impl proto::petstore::pet::v1::pet_service_server::PetService for PetServiceBrid
     }
     async fn find_pet_id(
         &self,
-        request: tonic::Request<proto::petstore::pet::v1::FindPetIdRequest>,
-    ) -> Result<tonic::Response<proto::petstore::pet::v1::FindPetIdResponse>, tonic::Status> {
+        request: tonic::Request<crate::petstore::pet::v1::FindPetIdRequest>,
+    ) -> Result<tonic::Response<crate::petstore::pet::v1::FindPetIdResponse>, tonic::Status> {
         pet_service_find_pet_id(&self.client, request.into_inner())
             .await
             .map(tonic::Response::new)
     }
     async fn modify_pet_form(
         &self,
-        _request: tonic::Request<proto::petstore::pet::v1::ModifyPetFormRequest>,
-    ) -> Result<tonic::Response<proto::petstore::pet::v1::ModifyPetFormResponse>, tonic::Status>
+        _request: tonic::Request<crate::petstore::pet::v1::ModifyPetFormRequest>,
+    ) -> Result<tonic::Response<crate::petstore::pet::v1::ModifyPetFormResponse>, tonic::Status>
     {
         Err(tonic::Status::permission_denied(
             "ModifyPetForm changes data and is not switched on: list it under writes in bridge.yaml",
@@ -80,16 +83,16 @@ impl proto::petstore::pet::v1::pet_service_server::PetService for PetServiceBrid
     }
     async fn remove_pet(
         &self,
-        request: tonic::Request<proto::petstore::pet::v1::RemovePetRequest>,
-    ) -> Result<tonic::Response<proto::petstore::pet::v1::RemovePetResponse>, tonic::Status> {
+        request: tonic::Request<crate::petstore::pet::v1::RemovePetRequest>,
+    ) -> Result<tonic::Response<crate::petstore::pet::v1::RemovePetResponse>, tonic::Status> {
         pet_service_remove_pet(&self.client, request.into_inner())
             .await
             .map(tonic::Response::new)
     }
     async fn upload_file(
         &self,
-        _request: tonic::Request<proto::petstore::pet::v1::UploadFileRequest>,
-    ) -> Result<tonic::Response<proto::petstore::pet::v1::UploadFileResponse>, tonic::Status> {
+        _request: tonic::Request<crate::petstore::pet::v1::UploadFileRequest>,
+    ) -> Result<tonic::Response<crate::petstore::pet::v1::UploadFileResponse>, tonic::Status> {
         Err(tonic::Status::unimplemented(
             "UploadFile has no call to the source API; see bridge.report.md",
         ))

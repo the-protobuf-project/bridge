@@ -8,7 +8,6 @@
 
 //! What every generated bridge of this module shares.
 
-use super::sdk;
 use tonic::{Code, Status};
 
 /// A date-time of the source API as a Timestamp.
@@ -53,12 +52,12 @@ pub fn id_text(prefix: &str, name: &str) -> String {
 /// operation and the HTTP status and never the body, which may hold what
 /// should not reach a log. A 401 means the bridge's own credential was
 /// refused, which is not the caller's fault.
-pub fn error<E>(op: &str, post: bool, e: sdk::Error<E>) -> Status {
+pub fn error<E>(op: &str, post: bool, e: petstore_sdk::Error<E>) -> Status {
     match &e {
-        sdk::Error::CommunicationError(r) if r.is_timeout() => {
+        petstore_sdk::Error::CommunicationError(r) if r.is_timeout() => {
             return Status::deadline_exceeded("the source API did not answer in time");
         }
-        sdk::Error::CommunicationError(_) => return Status::unavailable("the source API could not be reached"),
+        petstore_sdk::Error::CommunicationError(_) => return Status::unavailable("the source API could not be reached"),
         _ => {}
     }
     let Some(http) = e.status().map(|s| s.as_u16()) else {

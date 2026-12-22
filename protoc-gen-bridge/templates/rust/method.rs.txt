@@ -1,6 +1,6 @@
 
 /// {{ op.name }} calls {{ op.id }} ({{ op.verb }} {{ op.path }}) of the source API.
-pub async fn {{ func }}(client: &sdk::Client, {{ req }}: {{ input }}) -> Result<{{ output }}, tonic::Status> {
+pub async fn {{ func }}(client: &{{ sdk }}::Client, {{ req }}: {{ input }}) -> Result<{{ output }}, tonic::Status> {
 {%- for (name, expr) in lets %}
     let {{ name }} = {{ expr }};
 {%- endfor %}

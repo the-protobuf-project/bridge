@@ -10,9 +10,6 @@
 //! has prost's and tonic's code for the protos, with a path attribute that
 //! names this file.
 
-use crate as proto;
-use petstore_sdk as sdk;
-
 #[path = "bridgex.rs"]
 pub mod bridgex;
 #[path = "petstore/pet/v1/enums.bridge.enums.rs"]

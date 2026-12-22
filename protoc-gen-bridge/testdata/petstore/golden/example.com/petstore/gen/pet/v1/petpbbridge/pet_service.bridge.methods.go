@@ -12,8 +12,8 @@ import (
 	"context"
 
 	"example.com/petstore/gen/bridgex"
-	petpb "example.com/petstore/gen/pet/v1"
-	sdk "example.com/petstore/sdk"
+	"example.com/petstore/gen/pet/v1"
+	"example.com/petstore/sdk"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

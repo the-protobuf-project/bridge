@@ -113,7 +113,7 @@ pub fn service(s: &Service, target: &Target) -> Res<Piece> {
     let mut scope = Scope::new(target, &s.file);
     scope.sdk_type("");
     let pb = target.types.package(&s.file)?;
-    scope.import(&pb.path, &pb.name);
+    scope.import(&pb.path, "");
     let svc = match target.service {
         "" => None,
         module => {

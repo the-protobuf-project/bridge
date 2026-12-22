@@ -6,44 +6,47 @@
 //
 // github.com/the-protobuf-project/bridge
 
+// The protos may mark a field as deprecated; the bridge still carries it.
+#![allow(deprecated)]
+
 #[allow(unused_imports)]
 use super::*;
 
 /// ModifyPet calls updatePet (PUT /pet) of the source API.
 pub async fn pet_service_modify_pet(
-    client: &sdk::Client,
-    req: proto::petstore::pet::v1::ModifyPetRequest,
-) -> Result<proto::petstore::pet::v1::ModifyPetResponse, tonic::Status> {
+    client: &petstore_sdk::Client,
+    req: crate::petstore::pet::v1::ModifyPetRequest,
+) -> Result<crate::petstore::pet::v1::ModifyPetResponse, tonic::Status> {
     let body = pet_to_sdk(req.pet.unwrap_or_default())?;
     let r = client.update_pet(&body).await;
     let v = r
         .map_err(|e| bridgex::error("updatePet", false, e))?
         .into_inner();
-    Ok(proto::petstore::pet::v1::ModifyPetResponse {
+    Ok(crate::petstore::pet::v1::ModifyPetResponse {
         pet: Some(pet_from_sdk(v)),
     })
 }
 
 /// AddPet calls addPet (POST /pet) of the source API.
 pub async fn pet_service_add_pet(
-    client: &sdk::Client,
-    req: proto::petstore::pet::v1::AddPetRequest,
-) -> Result<proto::petstore::pet::v1::AddPetResponse, tonic::Status> {
+    client: &petstore_sdk::Client,
+    req: crate::petstore::pet::v1::AddPetRequest,
+) -> Result<crate::petstore::pet::v1::AddPetResponse, tonic::Status> {
     let body = pet_to_sdk(req.pet.unwrap_or_default())?;
     let r = client.add_pet(&body).await;
     let v = r
         .map_err(|e| bridgex::error("addPet", true, e))?
         .into_inner();
-    Ok(proto::petstore::pet::v1::AddPetResponse {
+    Ok(crate::petstore::pet::v1::AddPetResponse {
         pet: Some(pet_from_sdk(v)),
     })
 }
 
 /// FindPetsStatus calls findPetsByStatus (GET /pet/findByStatus) of the source API.
 pub async fn pet_service_find_pets_status(
-    client: &sdk::Client,
-    req: proto::petstore::pet::v1::FindPetsStatusRequest,
-) -> Result<proto::petstore::pet::v1::FindPetsStatusResponse, tonic::Status> {
+    client: &petstore_sdk::Client,
+    req: crate::petstore::pet::v1::FindPetsStatusRequest,
+) -> Result<crate::petstore::pet::v1::FindPetsStatusResponse, tonic::Status> {
     let status = {
         let x = req.status;
         bridgex::parse(find_pets_status_code_to_sdk(x))
@@ -52,7 +55,7 @@ pub async fn pet_service_find_pets_status(
     let v = r
         .map_err(|e| bridgex::error("findPetsByStatus", false, e))?
         .into_inner();
-    Ok(proto::petstore::pet::v1::FindPetsStatusResponse {
+    Ok(crate::petstore::pet::v1::FindPetsStatusResponse {
         pets: v.into_iter().map(pet_from_sdk).collect(),
         next_page_token: Default::default(),
     })
@@ -60,15 +63,15 @@ pub async fn pet_service_find_pets_status(
 
 /// FindPetsTags calls findPetsByTags (GET /pet/findByTags) of the source API.
 pub async fn pet_service_find_pets_tags(
-    client: &sdk::Client,
-    req: proto::petstore::pet::v1::FindPetsTagsRequest,
-) -> Result<proto::petstore::pet::v1::FindPetsTagsResponse, tonic::Status> {
+    client: &petstore_sdk::Client,
+    req: crate::petstore::pet::v1::FindPetsTagsRequest,
+) -> Result<crate::petstore::pet::v1::FindPetsTagsResponse, tonic::Status> {
     let tags = req.tags;
     let r = client.find_pets_by_tags(&tags).await;
     let v = r
         .map_err(|e| bridgex::error("findPetsByTags", false, e))?
         .into_inner();
-    Ok(proto::petstore::pet::v1::FindPetsTagsResponse {
+    Ok(crate::petstore::pet::v1::FindPetsTagsResponse {
         pets: v.into_iter().map(pet_from_sdk).collect(),
         next_page_token: Default::default(),
     })
@@ -76,26 +79,26 @@ pub async fn pet_service_find_pets_tags(
 
 /// FindPetId calls getPetById (GET /pet/{pet_id}) of the source API.
 pub async fn pet_service_find_pet_id(
-    client: &sdk::Client,
-    req: proto::petstore::pet::v1::FindPetIdRequest,
-) -> Result<proto::petstore::pet::v1::FindPetIdResponse, tonic::Status> {
+    client: &petstore_sdk::Client,
+    req: crate::petstore::pet::v1::FindPetIdRequest,
+) -> Result<crate::petstore::pet::v1::FindPetIdResponse, tonic::Status> {
     let pet_id = req.pet_id;
     let r = client.get_pet_by_id(pet_id).await;
     let v = r
         .map_err(|e| bridgex::error("getPetById", false, e))?
         .into_inner();
-    Ok(proto::petstore::pet::v1::FindPetIdResponse {
+    Ok(crate::petstore::pet::v1::FindPetIdResponse {
         pet: Some(pet_from_sdk(v)),
     })
 }
 
 /// RemovePet calls deletePet (DELETE /pet/{pet_id}) of the source API.
 pub async fn pet_service_remove_pet(
-    client: &sdk::Client,
-    req: proto::petstore::pet::v1::RemovePetRequest,
-) -> Result<proto::petstore::pet::v1::RemovePetResponse, tonic::Status> {
+    client: &petstore_sdk::Client,
+    req: crate::petstore::pet::v1::RemovePetRequest,
+) -> Result<crate::petstore::pet::v1::RemovePetResponse, tonic::Status> {
     let pet_id = req.pet_id;
     let r = client.delete_pet(pet_id, None).await;
     r.map_err(|e| bridgex::error("deletePet", false, e))?;
-    Ok(proto::petstore::pet::v1::RemovePetResponse {})
+    Ok(crate::petstore::pet::v1::RemovePetResponse {})
 }

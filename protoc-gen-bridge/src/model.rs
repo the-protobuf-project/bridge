@@ -68,6 +68,8 @@ pub struct Pair {
     pub kind: Kind,
     /// Whether the proto field tells unset from its zero value.
     pub presence: bool,
+    /// Whether the source may write null for it.
+    pub nullable: bool,
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]

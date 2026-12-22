@@ -3,11 +3,11 @@
 
 //! Renders one method's call to the SDK as Rust.
 
-use crate::gotype::GoTypes;
 use crate::model::{Kind, Op, Pair, Shape};
 use crate::render::Piece;
 use crate::rsexpr::{read, write};
 use crate::rsnames::{pb_path, sdk_field, sdk_scalar};
+use crate::rsrender::Target;
 use askama::Template;
 use kiln_abi::naming::rust_ident;
 use std::collections::BTreeSet;
@@ -18,6 +18,7 @@ type Res<T> = Result<T, String>;
 #[template(path = "rust/method.rs.txt", escape = "none")]
 struct MethodT<'a> {
     op: &'a Op,
+    sdk: &'a str,
     func: String,
     req: &'static str,
     input: String,
@@ -52,7 +53,8 @@ fn local(source: &str) -> String {
 
 /// The function that makes the call of one method. None for a method with
 /// no call or one not switched on, which the service answers itself.
-pub fn method(types: &GoTypes, func: String, op: &Op) -> Res<Option<Piece>> {
+pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
+    let types = target.types;
     if !op.unsupported.is_empty() || !op.enabled {
         return Ok(None);
     }
@@ -115,8 +117,9 @@ pub fn method(types: &GoTypes, func: String, op: &Op) -> Res<Option<Piece>> {
         op,
         func,
         req: if lets.is_empty() { "_req" } else { "req" },
-        input: pb_path(types, &op.input)?,
-        output: pb_path(types, &op.output)?,
+        sdk: target.sdk,
+        input: pb_path(types, target.proto, &op.input)?,
+        output: pb_path(types, target.proto, &op.output)?,
         lets,
         call: sdk_field(&op.id),
         args: args.join(", "),

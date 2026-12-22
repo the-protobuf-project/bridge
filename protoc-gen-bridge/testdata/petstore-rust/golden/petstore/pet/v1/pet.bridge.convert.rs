@@ -6,12 +6,15 @@
 //
 // github.com/the-protobuf-project/bridge
 
+// The protos may mark a field as deprecated; the bridge still carries it.
+#![allow(deprecated)]
+
 #[allow(unused_imports)]
 use super::*;
 
 /// Converts the source API's Pet to the message Pet.
-pub fn pet_from_sdk(v: sdk::types::Pet) -> proto::petstore::pet::v1::Pet {
-    proto::petstore::pet::v1::Pet {
+pub fn pet_from_sdk(v: petstore_sdk::types::Pet) -> crate::petstore::pet::v1::Pet {
+    crate::petstore::pet::v1::Pet {
         name: v.id.map(|x| bridgex::name("pets/", x)).unwrap_or_default(),
         display_name: v.name,
         category: v.category.map(category_from_sdk),
@@ -22,8 +25,8 @@ pub fn pet_from_sdk(v: sdk::types::Pet) -> proto::petstore::pet::v1::Pet {
 }
 
 /// Converts the message Pet to the source API's Pet.
-pub fn pet_to_sdk(v: proto::petstore::pet::v1::Pet) -> Result<sdk::types::Pet, tonic::Status> {
-    Ok(sdk::types::Pet {
+pub fn pet_to_sdk(v: crate::petstore::pet::v1::Pet) -> Result<petstore_sdk::types::Pet, tonic::Status> {
+    Ok(petstore_sdk::types::Pet {
         id: Some(v.name).filter(|x| !x.is_empty()).map(|x| bridgex::id("pets/", &x)).transpose()?,
         name: v.display_name,
         category: v.category.map(category_to_sdk).transpose()?,

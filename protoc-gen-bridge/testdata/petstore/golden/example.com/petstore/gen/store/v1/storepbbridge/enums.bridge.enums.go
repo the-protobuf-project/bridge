@@ -9,7 +9,7 @@
 package storepbbridge
 
 import (
-	storepb "example.com/petstore/gen/store/v1"
+	"example.com/petstore/gen/store/v1"
 )
 
 // OrderStateFromSDK is the OrderState that the source API writes as s. A

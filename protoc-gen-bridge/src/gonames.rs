@@ -33,20 +33,21 @@ pub fn pb(s: &str) -> String {
     out
 }
 
-/// oapi-codegen's name of a schema, a property or an operation: the first
-/// letter and each letter after a separator in capitals, separators gone.
+/// oapi-codegen's name of a schema, a property or an operation, by its
+/// ToCamelCase: capitals and digits stay, a small letter is a capital at the
+/// start and after one of the separators, and every other character goes.
+/// "/" is not a separator: "gists/list-comments" is "GistslistComments".
 pub fn sdk(s: &str) -> String {
+    const SEPARATORS: &str = "-#@!$&=.+:;_~ (){}[]";
     let mut out = String::new();
     let mut up = true;
-    for c in s.chars() {
-        if !c.is_ascii_alphanumeric() {
-            up = true;
-        } else if up {
-            out.push(c.to_ascii_uppercase());
-            up = false;
-        } else {
+    for c in s.trim_matches(' ').chars() {
+        if c.is_ascii_uppercase() || c.is_ascii_digit() {
             out.push(c);
+        } else if c.is_ascii_lowercase() {
+            out.push(if up { c.to_ascii_uppercase() } else { c });
         }
+        up = SEPARATORS.contains(c);
     }
     out
 }
@@ -109,6 +110,8 @@ mod tests {
         assert_eq!(pb("field_1"), "Field_1");
         assert_eq!(sdk("getPetById"), "GetPetById");
         assert_eq!(sdk("api_key"), "ApiKey");
+        assert_eq!(sdk("gists/list-comments"), "GistslistComments");
+        assert_eq!(sdk("code-of-conduct"), "CodeOfConduct");
         assert_eq!(
             sdk_enum(&Home::Param("findPetsByStatus".into(), "status".into())),
             "FindPetsByStatusParamsStatus"

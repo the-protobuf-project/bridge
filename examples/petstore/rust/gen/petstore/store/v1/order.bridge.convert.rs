@@ -6,12 +6,15 @@
 //
 // github.com/the-protobuf-project/bridge
 
+// The protos may mark a field as deprecated; the bridge still carries it.
+#![allow(deprecated)]
+
 #[allow(unused_imports)]
 use super::*;
 
 /// Converts the source API's Order to the message Order.
-pub fn order_from_sdk(v: sdk::types::Order) -> proto::petstore::store::v1::Order {
-    proto::petstore::store::v1::Order {
+pub fn order_from_sdk(v: petstore_sdk::types::Order) -> crate::petstore::store::v1::Order {
+    crate::petstore::store::v1::Order {
         name: v
             .id
             .map(|x| bridgex::name("orders/", x))
@@ -32,9 +35,9 @@ pub fn order_from_sdk(v: sdk::types::Order) -> proto::petstore::store::v1::Order
 
 /// Converts the message Order to the source API's Order.
 pub fn order_to_sdk(
-    v: proto::petstore::store::v1::Order,
-) -> Result<sdk::types::Order, tonic::Status> {
-    Ok(sdk::types::Order {
+    v: crate::petstore::store::v1::Order,
+) -> Result<petstore_sdk::types::Order, tonic::Status> {
+    Ok(petstore_sdk::types::Order {
         id: Some(v.name)
             .filter(|x| !x.is_empty())
             .map(|x| bridgex::id("orders/", &x))

@@ -65,10 +65,10 @@ impl<'a> Scope<'a> {
         self.imports.insert((path.to_owned(), alias.to_owned()));
     }
 
-    /// A type of the SDK, qualified.
+    /// A type of the SDK, qualified by its package: the last part of its path.
     pub fn sdk_type(&mut self, name: &str) -> String {
-        self.import(self.sdk, "sdk");
-        format!("sdk.{name}")
+        self.import(self.sdk, "");
+        format!("{}.{name}", self.sdk.rsplit('/').next().unwrap_or_default())
     }
 
     /// The Go name of a message or an enum, qualified by its package.
@@ -76,7 +76,7 @@ impl<'a> Scope<'a> {
         let (file, ident) = self.types.ident(full)?;
         let there = self.types.package(file)?;
         let (path, name) = (there.path.clone(), there.name.clone());
-        self.import(&path, &name);
+        self.import(&path, "");
         Ok(format!("{name}.{ident}"))
     }
 

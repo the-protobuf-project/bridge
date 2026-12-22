@@ -6,12 +6,15 @@
 //
 // github.com/the-protobuf-project/bridge
 
+// The protos may mark a field as deprecated; the bridge still carries it.
+#![allow(deprecated)]
+
 #[allow(unused_imports)]
 use super::*;
 
 /// Converts the source API's Category to the message Category.
-pub fn category_from_sdk(v: sdk::types::Category) -> proto::petstore::pet::v1::Category {
-    proto::petstore::pet::v1::Category {
+pub fn category_from_sdk(v: petstore_sdk::types::Category) -> crate::petstore::pet::v1::Category {
+    crate::petstore::pet::v1::Category {
         category_id: v.id.unwrap_or_default(),
         display_name: v.name.unwrap_or_default(),
     }
@@ -19,25 +22,27 @@ pub fn category_from_sdk(v: sdk::types::Category) -> proto::petstore::pet::v1::C
 
 /// Converts the message Category to the source API's Category.
 pub fn category_to_sdk(
-    v: proto::petstore::pet::v1::Category,
-) -> Result<sdk::types::Category, tonic::Status> {
-    Ok(sdk::types::Category {
+    v: crate::petstore::pet::v1::Category,
+) -> Result<petstore_sdk::types::Category, tonic::Status> {
+    Ok(petstore_sdk::types::Category {
         id: Some(v.category_id).filter(|x| *x != 0),
         name: Some(v.display_name).filter(|x| !x.is_empty()),
     })
 }
 
 /// Converts the source API's Tag to the message Tag.
-pub fn tag_from_sdk(v: sdk::types::Tag) -> proto::petstore::pet::v1::Tag {
-    proto::petstore::pet::v1::Tag {
+pub fn tag_from_sdk(v: petstore_sdk::types::Tag) -> crate::petstore::pet::v1::Tag {
+    crate::petstore::pet::v1::Tag {
         tag_id: v.id.unwrap_or_default(),
         display_name: v.name.unwrap_or_default(),
     }
 }
 
 /// Converts the message Tag to the source API's Tag.
-pub fn tag_to_sdk(v: proto::petstore::pet::v1::Tag) -> Result<sdk::types::Tag, tonic::Status> {
-    Ok(sdk::types::Tag {
+pub fn tag_to_sdk(
+    v: crate::petstore::pet::v1::Tag,
+) -> Result<petstore_sdk::types::Tag, tonic::Status> {
+    Ok(petstore_sdk::types::Tag {
         id: Some(v.tag_id).filter(|x| *x != 0),
         name: Some(v.display_name).filter(|x| !x.is_empty()),
     })

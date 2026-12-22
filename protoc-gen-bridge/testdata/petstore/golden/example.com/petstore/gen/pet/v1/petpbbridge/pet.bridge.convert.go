@@ -12,8 +12,8 @@ import (
 	"fmt"
 
 	"example.com/petstore/gen/bridgex"
-	petpb "example.com/petstore/gen/pet/v1"
-	sdk "example.com/petstore/sdk"
+	"example.com/petstore/gen/pet/v1"
+	"example.com/petstore/sdk"
 )
 
 // PetFromSDK converts the source API's Pet to the message Pet.

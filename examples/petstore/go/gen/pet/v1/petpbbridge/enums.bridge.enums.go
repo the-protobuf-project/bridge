@@ -9,7 +9,7 @@
 package petpbbridge
 
 import (
-	petpb "example.com/petstore/gen/pet/v1"
+	"example.com/petstore/gen/pet/v1"
 )
 
 // FindPetsStatusCodeFromSDK is the FindPetsStatusCode that the source API writes as s. A

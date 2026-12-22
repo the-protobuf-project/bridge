@@ -6,14 +6,17 @@
 //
 // github.com/the-protobuf-project/bridge
 
+// The protos may mark a field as deprecated; the bridge still carries it.
+#![allow(deprecated)]
+
 #[allow(unused_imports)]
 use super::*;
 
 /// LoginUser calls loginUser (GET /user/login) of the source API.
 pub async fn user_service_login_user(
-    client: &sdk::Client,
-    req: proto::petstore::user::v1::LoginUserRequest,
-) -> Result<proto::petstore::user::v1::LoginUserResponse, tonic::Status> {
+    client: &petstore_sdk::Client,
+    req: crate::petstore::user::v1::LoginUserRequest,
+) -> Result<crate::petstore::user::v1::LoginUserResponse, tonic::Status> {
     let password = Some(req.password).filter(|x| !x.is_empty());
     let username = Some(req.username).filter(|x| !x.is_empty());
     let r = client
@@ -22,30 +25,30 @@ pub async fn user_service_login_user(
     let v = r
         .map_err(|e| bridgex::error("loginUser", false, e))?
         .into_inner();
-    Ok(proto::petstore::user::v1::LoginUserResponse { result: v })
+    Ok(crate::petstore::user::v1::LoginUserResponse { result: v })
 }
 
 /// LogoutUser calls logoutUser (GET /user/logout) of the source API.
 pub async fn user_service_logout_user(
-    client: &sdk::Client,
-    _req: proto::petstore::user::v1::LogoutUserRequest,
-) -> Result<proto::petstore::user::v1::LogoutUserResponse, tonic::Status> {
+    client: &petstore_sdk::Client,
+    _req: crate::petstore::user::v1::LogoutUserRequest,
+) -> Result<crate::petstore::user::v1::LogoutUserResponse, tonic::Status> {
     let r = client.logout_user().await;
     r.map_err(|e| bridgex::error("logoutUser", false, e))?;
-    Ok(proto::petstore::user::v1::LogoutUserResponse {})
+    Ok(crate::petstore::user::v1::LogoutUserResponse {})
 }
 
 /// FindUserName calls getUserByName (GET /user/{username}) of the source API.
 pub async fn user_service_find_user_name(
-    client: &sdk::Client,
-    req: proto::petstore::user::v1::FindUserNameRequest,
-) -> Result<proto::petstore::user::v1::FindUserNameResponse, tonic::Status> {
+    client: &petstore_sdk::Client,
+    req: crate::petstore::user::v1::FindUserNameRequest,
+) -> Result<crate::petstore::user::v1::FindUserNameResponse, tonic::Status> {
     let username = req.username;
     let r = client.get_user_by_name(&username).await;
     let v = r
         .map_err(|e| bridgex::error("getUserByName", false, e))?
         .into_inner();
-    Ok(proto::petstore::user::v1::FindUserNameResponse {
+    Ok(crate::petstore::user::v1::FindUserNameResponse {
         user: Some(user_from_sdk(v)),
     })
 }

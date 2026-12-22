@@ -12,7 +12,7 @@ import (
 	"context"
 
 	"example.com/petstore/gen/bridgex"
-	storepb "example.com/petstore/gen/store/v1"
+	"example.com/petstore/gen/store/v1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

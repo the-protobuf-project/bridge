@@ -12,8 +12,8 @@ import (
 	"fmt"
 
 	"example.com/petstore/gen/bridgex"
-	storepb "example.com/petstore/gen/store/v1"
-	sdk "example.com/petstore/sdk"
+	"example.com/petstore/gen/store/v1"
+	"example.com/petstore/sdk"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

@@ -6,47 +6,50 @@
 //
 // github.com/the-protobuf-project/bridge
 
+// The protos may mark a field as deprecated; the bridge still carries it.
+#![allow(deprecated)]
+
 #[allow(unused_imports)]
 use super::*;
 
 /// FindInventory calls getInventory (GET /store/inventory) of the source API.
 pub async fn store_service_find_inventory(
-    client: &sdk::Client,
-    _req: proto::petstore::store::v1::FindInventoryRequest,
-) -> Result<proto::petstore::store::v1::FindInventoryResponse, tonic::Status> {
+    client: &petstore_sdk::Client,
+    _req: crate::petstore::store::v1::FindInventoryRequest,
+) -> Result<crate::petstore::store::v1::FindInventoryResponse, tonic::Status> {
     let r = client.get_inventory().await;
     let v = r
         .map_err(|e| bridgex::error("getInventory", false, e))?
         .into_inner();
-    Ok(proto::petstore::store::v1::FindInventoryResponse { result: v })
+    Ok(crate::petstore::store::v1::FindInventoryResponse { result: v })
 }
 
 /// PlaceOrder calls placeOrder (POST /store/order) of the source API.
 pub async fn store_service_place_order(
-    client: &sdk::Client,
-    req: proto::petstore::store::v1::PlaceOrderRequest,
-) -> Result<proto::petstore::store::v1::PlaceOrderResponse, tonic::Status> {
+    client: &petstore_sdk::Client,
+    req: crate::petstore::store::v1::PlaceOrderRequest,
+) -> Result<crate::petstore::store::v1::PlaceOrderResponse, tonic::Status> {
     let body = order_to_sdk(req.order.unwrap_or_default())?;
     let r = client.place_order(&body).await;
     let v = r
         .map_err(|e| bridgex::error("placeOrder", true, e))?
         .into_inner();
-    Ok(proto::petstore::store::v1::PlaceOrderResponse {
+    Ok(crate::petstore::store::v1::PlaceOrderResponse {
         order: Some(order_from_sdk(v)),
     })
 }
 
 /// FindOrderId calls getOrderById (GET /store/order/{order_id}) of the source API.
 pub async fn store_service_find_order_id(
-    client: &sdk::Client,
-    req: proto::petstore::store::v1::FindOrderIdRequest,
-) -> Result<proto::petstore::store::v1::FindOrderIdResponse, tonic::Status> {
+    client: &petstore_sdk::Client,
+    req: crate::petstore::store::v1::FindOrderIdRequest,
+) -> Result<crate::petstore::store::v1::FindOrderIdResponse, tonic::Status> {
     let order_id = req.order_id;
     let r = client.get_order_by_id(order_id).await;
     let v = r
         .map_err(|e| bridgex::error("getOrderById", false, e))?
         .into_inner();
-    Ok(proto::petstore::store::v1::FindOrderIdResponse {
+    Ok(crate::petstore::store::v1::FindOrderIdResponse {
         order: Some(order_from_sdk(v)),
     })
 }

@@ -189,5 +189,6 @@ fn own_name(
         shape: Shape::One,
         kind,
         presence: false,
+        nullable: false,
     })
 }

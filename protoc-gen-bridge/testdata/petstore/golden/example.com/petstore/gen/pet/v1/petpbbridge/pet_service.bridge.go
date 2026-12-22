@@ -9,9 +9,9 @@
 package petpbbridge
 
 import (
-	petpb "example.com/petstore/gen/pet/v1"
+	"example.com/petstore/gen/pet/v1"
 	"example.com/petstore/gen/petstore/pet/v1/petpbsvc"
-	sdk "example.com/petstore/sdk"
+	"example.com/petstore/sdk"
 )
 
 // PetServiceBridge answers PetService by calling the source API through its
