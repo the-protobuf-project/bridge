@@ -31,6 +31,11 @@ mod pack;
 mod pair;
 mod params;
 mod render;
+mod rsexpr;
+mod rsfiles;
+mod rsmethod;
+mod rsnames;
+mod rsrender;
 mod spec;
 #[cfg(test)]
 mod tests;

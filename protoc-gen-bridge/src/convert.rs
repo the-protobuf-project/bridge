@@ -119,6 +119,22 @@ fn one(
             Err(why) => c.skipped.push(format!("field name: {why}")),
         }
     }
+    let paired: BTreeSet<&str> = c.fields.iter().map(|p| p.field.as_str()).collect();
+    c.spare_fields = m
+        .fields
+        .iter()
+        .map(|f| short(&f.node.name))
+        .filter(|f| !paired.contains(f))
+        .map(str::to_owned)
+        .collect();
+    let used: BTreeSet<&str> = c.fields.iter().map(|p| p.source.as_str()).collect();
+    let always = |p: &str| schema.required.iter().any(|r| r == p);
+    c.spare_properties = schema
+        .properties
+        .keys()
+        .filter(|p| !used.contains(p.as_str()))
+        .map(|p| (p.clone(), always(p)))
+        .collect();
     c.skipped.extend(
         left.iter()
             .map(|property| format!("property {property}: the message has no field for it")),

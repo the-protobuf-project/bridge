@@ -101,6 +101,11 @@ impl Builder<'_, '_> {
             .messages
             .get(&m.output)
             .ok_or("its reply message is not in the request")?;
+        op.out_fields = output
+            .fields
+            .iter()
+            .map(|f| short(&f.node.name).to_owned())
+            .collect();
         let renames = self.cfg.query.get(&m.node.name);
         let mut used: BTreeSet<&str> = BTreeSet::new();
         for p in &source.params {
@@ -111,6 +116,9 @@ impl Builder<'_, '_> {
                 }
             });
             op.has_params |= p.place != "path";
+            if p.place != "path" {
+                op.all_params.push(p.name.clone());
+            }
             let Some(field) = field else {
                 if p.required {
                     return Err(format!(

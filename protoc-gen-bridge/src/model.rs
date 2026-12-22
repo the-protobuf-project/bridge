@@ -49,6 +49,10 @@ pub struct Op {
     pub reply: Option<Pair>,
     /// Request fields that go nowhere, and parameters that nothing fills.
     pub unsent: Vec<String>,
+    /// Every parameter that is not in the path, by name, filled or not.
+    pub all_params: Vec<String>,
+    /// Every field of the reply message, by short name.
+    pub out_fields: Vec<String>,
 }
 
 /// A proto field paired with a property, a parameter or a whole body.
@@ -123,6 +127,10 @@ pub struct Converter {
     pub fields: Vec<Pair>,
     /// Fields and properties with no partner, with the reason.
     pub skipped: Vec<String>,
+    /// The fields with no partner, and the properties with none and whether
+    /// the source always has each.
+    pub spare_fields: Vec<String>,
+    pub spare_properties: Vec<(String, bool)>,
 }
 
 /// An enum and what the source sends for each value.
@@ -137,4 +145,6 @@ pub struct Enum {
 pub struct Rename {
     pub name: String,
     pub source: String,
+    /// For an enum value, its number.
+    pub number: i32,
 }

@@ -8,14 +8,17 @@ use std::collections::BTreeMap;
 /// What the parameter string asks for.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Params {
-    /// The output language. Only "go" is written so far.
+    /// The output language: "go" or "rust".
     pub lang: String,
     /// The path of bridge.yaml, or "" for none.
     pub config: String,
     /// The path of the source API's OpenAPI document.
     pub spec: String,
-    /// The Go import path of the SDK that oapi-codegen made from spec.
+    /// The SDK made from spec: for Go the import path of oapi-codegen's
+    /// package, for Rust the path of progenitor's crate.
     pub sdk: String,
+    /// Rust: the module where prost's packages are mounted; "crate" if unset.
+    pub rust_proto: String,
     /// The Go module of protoc-gen-service's output, when the bridge is to
     /// fill its handlers; "" for none.
     pub service: String,
@@ -36,6 +39,7 @@ pub fn parse(raw: &BTreeMap<String, String>) -> Result<Params, String> {
             "spec" => p.spec = value.clone(),
             "sdk" => p.sdk = value.clone(),
             "service" => p.service = value.clone(),
+            "rust_proto" => p.rust_proto = value.clone(),
             "module" => p.module = value.clone(),
             "paths" => match value.as_str() {
                 "source_relative" => p.source_relative = true,
@@ -44,18 +48,20 @@ pub fn parse(raw: &BTreeMap<String, String>) -> Result<Params, String> {
             },
             other => {
                 return Err(format!(
-                    "unknown parameter {other}: want lang, spec, sdk, service, config, paths or module"
+                    "unknown parameter {other}: want lang, spec, sdk, service, rust_proto, config, paths or module"
                 ));
             }
         }
     }
     if p.spec.is_empty() || p.sdk.is_empty() {
-        return Err("the parameters spec (the OpenAPI document) and sdk (the import path of its Go client) are both needed".into());
+        return Err("the parameters spec (the OpenAPI document) and sdk (its generated client) are both needed".into());
+    }
+    if p.rust_proto.is_empty() {
+        p.rust_proto = "crate".into();
     }
     match p.lang.as_str() {
-        "go" => Ok(p),
-        "" => Err("the parameter lang is missing: add lang=go".into()),
-        "rust" => Err("lang=rust is not written yet; see docs/COVERAGE.md".into()),
-        other => Err(format!("lang={other}: want go")),
+        "go" | "rust" => Ok(p),
+        "" => Err("the parameter lang is missing: add lang=go or lang=rust".into()),
+        other => Err(format!("lang={other}: want go or rust")),
     }
 }

@@ -1,0 +1,5 @@
+{{ header }}
+
+#[allow(unused_imports)]
+use super::*;
+{% for b in bodies %}{{ b }}{% endfor -%}

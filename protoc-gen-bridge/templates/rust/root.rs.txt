@@ -1,0 +1,18 @@
+{{ header }}
+
+//! The bridge of this API. Mount this file as one module, in the crate that
+//! has prost's and tonic's code for the protos, with a path attribute that
+//! names this file.
+
+use {{ proto }} as proto;
+use {{ sdk }} as sdk;
+
+#[path = "bridgex.rs"]
+pub mod bridgex;
+{%- for (path, name) in modules %}
+#[path = "{{ path }}"]
+mod {{ name }};
+{%- endfor %}
+{% for (path, name) in modules %}
+pub use {{ name }}::*;
+{%- endfor %}

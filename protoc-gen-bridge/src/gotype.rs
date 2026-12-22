@@ -125,6 +125,14 @@ impl GoTypes {
         })
     }
 
+    /// The proto package of a file, such as "petstore.pet.v1".
+    pub fn proto_package(&self, file: &str) -> &str {
+        self.protos
+            .get(file)
+            .map(String::as_str)
+            .unwrap_or_default()
+    }
+
     /// The proto file and the Go name of a message or an enum. A name that
     /// is not written as the style guide asks is an error, since
     /// protoc-gen-go would rewrite it.

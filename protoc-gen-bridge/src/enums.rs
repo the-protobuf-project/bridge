@@ -51,7 +51,11 @@ fn add(e: &irv1::Enum, out: &mut Vec<Enum>) {
                 .next()
                 .unwrap_or_default()
                 .to_owned();
-            wire(&v.node.comment).map(|source| Rename { name, source })
+            wire(&v.node.comment).map(|source| Rename {
+                name,
+                source,
+                number: v.number,
+            })
         })
         .collect();
     if !values.is_empty() {

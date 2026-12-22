@@ -9,6 +9,7 @@ use crate::goexpr::Target;
 use crate::model::Model;
 use crate::pair::Pairer;
 use crate::{config, convert, enums, gopath, gotype, names, pack, params, render, spec};
+use crate::{rsfiles, rsrender};
 use askama::Template;
 use kiln_abi::header::{self, Info};
 use kiln_abi::plugin::{Gen, GenResult};
@@ -61,8 +62,27 @@ pub fn generate(g: &Gen) -> GenResult {
     }
     let (from, to) = (b.from, b.to);
     model.converters = convert::all(&mut pairer, &cfg, &messages, &from, &to);
-    write_go(g, &model, &types, &p)?;
+    match p.lang.as_str() {
+        "rust" => write_rust(g, &model, &types, &p)?,
+        _ => write_go(g, &model, &types, &p)?,
+    }
     g.write("bridge.report.md", Report { model: &model }.render()?);
+    Ok(())
+}
+
+fn write_rust(g: &Gen, model: &Model, types: &gotype::GoTypes, p: &params::Params) -> GenResult {
+    let head = |source: &str| {
+        let info = Info {
+            plugin_version: crate::VERSION.into(),
+            compiler: g.compiler(),
+            source: source.to_owned(),
+            ..Info::default()
+        };
+        header::render("//", &info)
+    };
+    for (name, content) in rsfiles::files(model, &rsrender::Target { types }, p, &head)? {
+        g.write(name, content);
+    }
     Ok(())
 }
 
