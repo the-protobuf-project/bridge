@@ -1,25 +1,45 @@
 # Progress
 
-Last updated 2026-12-22.
+Branch `feat/bridge`. Nothing is pushed.
 
-## State
+## Done
 
-Read-first step done. docs/DESIGN.md is written and waits for review. No code
-exists, in this directory or in any other repo. This directory is not yet a
-git repository.
+- The plugin, in `protoc-gen-bridge/`: Rust on kiln-abi, askama templates.
+- Go output: converters, adapters, enum tables, helpers, the report.
+- Petstore example (`examples/petstore`): the SDK from oapi-codegen v2.9.0,
+  the protos from onramp, the bridge, and a test that runs the generated
+  server against a local mock of the source API.
+- 29 shared cases (`examples/petstore/cases`): the exact HTTP request and
+  the gRPC reply or code. They cover 400, 401, 403, 404, 409, 422, 429, 500,
+  503, 504, a timeout, an empty page, null against missing, an unknown enum
+  value, large integers, a date-time, and writes on and off.
+- Checks that pass: `cargo fmt --check`, `cargo clippy -D warnings`,
+  `cargo test`, `kiln plugin test`, `gofmt -l`, `go vet`, `go test`, a
+  second run that is byte-identical, `scripts/check-lines.sh`.
 
-## Next
+## Not done
 
-1. Get answers to the open questions in DESIGN.md section 10.
-2. On approval: git init here, kiln plugin new bridge --lang=rust, then
-   phase 1 (onramp writes the map, its base file and the normalised spec).
+- Rust output (progenitor SDK, prost types).
+- Bodies that are not one JSON object: a list, a form, raw bytes. Such a
+  method is reported and answers UNIMPLEMENTED (Petstore: UploadFile,
+  AddUsersListInput).
+- String formats with a type of their own in the SDK: date, uuid, email,
+  byte. Such a field is reported and not converted.
+- oneOf, allOf, nested resource patterns (`a/{a}/b/{b}`).
+- OpenAPI 3.1 documents (`type` as a list).
+- A larger spec than Petstore.
+- Paging: page_size and page_token are not sent, and say so in the report.
+- Wrapping layers: service handlers, cache, database, events, MCP,
+  Code Mode. GraphQL sources.
 
-## Notes for a new session
+## To decide
 
-- Repo names differ from the brief: mcp is grpc-mcp-gateway, store is
-  store-rust, the runtimes are under runtime/, codemode on kiln is the
-  worktree .worktrees/codemode-bazel.
-- The kiln working tree is behind origin/main. Read its docs with
-  git show origin/main:docs/NAME.md. Installed kiln is 0.3.0.
-- kiln's Claude Code plugin is installed (agents kiln:plugin-author,
-  kiln:api-designer, kiln:compat-guard).
+1. `src/gonames.rs` has protoc-gen-go's field naming rule (`pet_id` is
+   `PetId`). kiln-abi's `naming::go_name` gives `PetID`, which is not what
+   protoc-gen-go writes. Proposal: add the rule to kiln-abi and delete it
+   here.
+2. onramp: a schema with both `name` and `displayName` gives two fields
+   with one JSON name, which kiln rejects. To report with a small example.
+3. Other generators' files pass 200 lines (protoc-gen-go, oapi-codegen).
+   They are exempt from the check by file name.
+4. The local onramp branch `feat/bridge-map` is not used and can go.

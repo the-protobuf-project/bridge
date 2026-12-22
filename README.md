@@ -1,59 +1,70 @@
-# protoc-gen-bridge
+# bridge
 
-A plugin for [kiln](https://github.com/the-protobuf-project/kiln), in Rust. It
-is an ordinary `protoc` plugin, so kiln, `protoc` and `buf generate` all run
-it:
+`protoc-gen-bridge` generates the code that lets a gRPC service answer by
+calling another REST API through its SDK: a converter for each message and an
+adapter for each method. It is a kiln plugin, written in Rust on `kiln-abi`.
 
-```console
-$ kiln --emit=bridge=gen
-$ protoc --bridge_out=gen api.proto
+```mermaid
+flowchart LR
+    caller["gRPC caller"] --> server["generated bridge"]
+    server -->|"typed SDK call"| api["the source REST API"]
 ```
 
-It reads kiln's API graph and facts. kiln sends them with the request. Under
-`protoc` and `buf` the plugin runs kiln to get them, so kiln must be
-installed there, or `KILN` must name it.
+You bring three things, each made by an existing tool from one OpenAPI
+document: protos that keep the source routes (onramp), the messages and gRPC
+service (protoc-gen-go, protoc-gen-go-grpc), and an SDK of the source API
+(oapi-codegen). The plugin writes the code between them. See
+[docs/DESIGN.md](docs/DESIGN.md).
 
-### Under protoc and buf
+## Use
 
-There each run of the plugin runs kiln once more, on the request's files: it
-compiles and lints them again to make the graph and the facts, which takes
-tens of milliseconds even for a small API, and `buf generate` with
-`strategy: directory` runs the plugin once for each directory.
-`kiln --emit=bridge=gen` compiles once and sends the graph with the request, so
-it has no such cost.
-
-The plugin keeps what kiln made in a cache, `kiln/plugin-context` in the
-user's cache directory (`~/.cache` or `~/Library/Caches`), under the
-request's files, the kiln program and `kiln.yaml`, so a run on the same files
-does not run kiln again. The cache holds at most 256 MiB; the entries used
-longest ago go first. `KILN_PLUGIN_CACHE=off` turns it off, and
-`KILN_PLUGIN_CACHE=DIR` keeps it in DIR.
-
-## Layout
-
-```text
-src/main.rs        the entry point and the header of the generated files
-src/generate.rs    the generator: what each file says
-src/tests.rs       runs each case of testdata as kiln would
-testdata/NAME/     a case: proto/ the protos, params the parameter, golden/ the output
+```sh
+kiln proto \
+  --emit=go=gen --emit=go-grpc=gen --emit=bridge=gen \
+  -C bridge.lang=go \
+  -C bridge.spec=openapi.json \
+  -C bridge.sdk=example.com/petstore/sdk \
+  -C bridge.config=bridge.yaml
 ```
 
-The case `library` has a file in proto2, one in proto3, one in edition 2023
-and one in edition 2024. Commit `Cargo.lock`, as for any program.
-
-## Testing
-
-```console
-$ kiln plugin test                 # build, run each case, compare with golden/
-$ kiln plugin test --update        # rewrite golden/ from the output
-$ cargo test                       # the same cases, as a Rust test
-$ KILN_UPDATE=1 cargo test         # rewrite golden/ from cargo test
+```go
+client, err := sdk.NewClientWithResponses(baseURL) // address, credentials, HTTP settings
+petpb.RegisterPetServiceServer(server, petpb.NewPetServiceBridge(client))
 ```
 
-`kiln plugin test` also runs each case twice and fails when the two runs
-differ, and runs it as `protoc` would, where the plugin runs kiln itself, and
-fails when that output differs. Under `protoc` the graph has no spans, the
-facts have no `at`, and files that are only imported have no comments, so the
-output must not depend on them.
+| Parameter | Meaning |
+| --- | --- |
+| `lang` | `go`. Rust is not written yet. |
+| `spec` | The OpenAPI document of the source API. |
+| `sdk` | The Go import path of its SDK. |
+| `config` | `bridge.yaml`; optional. |
+| `paths`, `module` | As protoc-gen-go. |
 
-See [the plugin contract](https://github.com/the-protobuf-project/kiln/blob/main/docs/plugins.md).
+Reads are on by default. A method that changes data answers
+PERMISSION_DENIED until `bridge.yaml` lists it under `writes`. A method the
+plugin cannot call answers UNIMPLEMENTED. `bridge.report.md`, written beside
+the code, lists both and every field that is not carried over.
+
+## Repository layout
+
+| Path | Its job |
+| --- | --- |
+| `protoc-gen-bridge/` | The plugin |
+| `protoc-gen-bridge/templates/` | The layout of the generated files, one template per job |
+| `protoc-gen-bridge/testdata/` | Test cases and their golden output (`kiln plugin test`) |
+| `examples/petstore/` | Petstore end to end, with a test against a local mock |
+| `docs/` | The design and the progress |
+| `scripts/check-lines.sh` | Fails when a file passes 200 lines |
+
+## Development
+
+```sh
+just check   # everything below
+(cd protoc-gen-bridge && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test && kiln plugin test)
+(cd examples/petstore && ./generate.sh && cd go && go vet ./... && go test ./...)
+./scripts/check-lines.sh
+```
+
+## License
+
+Apache-2.0.
