@@ -6,3 +6,12 @@ writes:
   - github.gists.v1.GistsService.GistsFork
   - github.gists.v1.GistsService.GistsCreateComment
   - github.gists.v1.GistsService.GistsUpdate
+
+# A source property that is not its field's JSON name: a license's "name"
+# became display_name, because name is the resource name in the AIPs.
+fields:
+  github.licenses.v1.License.display_name: name
+
+# The property with a resource's id, where the bridge cannot tell.
+ids:
+  github.licenses.v1.License: key

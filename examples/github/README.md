@@ -68,8 +68,10 @@ changes. Neither changes a request the SDK sends. `scripts/drop-ops.jq`
 takes out the operations of the skip files; the bridge reads the same
 document, so it reports each as having no call.
 
-## Known wrong
+## Names
 
-A schema with a property `name` that is not an id (a license's "MIT
-License") becomes the resource name in onramp's protos, so the bridge writes
-`licenses/MIT License`. The case "a license" records this as it is today.
+A property `name` that is not an id (a license's "MIT License") is
+`display_name` in the protos, and nothing there says where it came from or
+which property is the id. The bridge does not guess: `bridge.yaml` says so
+for the license, and the case "a license" checks `licenses/mit`. Every other
+such message leaves both fields empty, and the report lists it.
