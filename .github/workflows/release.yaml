@@ -1,0 +1,143 @@
+name: Release
+
+# One release, on tags vX.Y.Z:
+#
+#   Bazel   the source archive of the module tpp_bridge, built by
+#           bazel-contrib's release_ruleset (.github/workflows/release_prep.sh)
+#           with SLSA provenance, attached to the release, and published to
+#           the Bazel Central Registry when a BCR_PUBLISH_TOKEN secret is set
+#           (see .bcr/)
+#
+# Before tagging, stamp the version: scripts/set-version.sh X.Y.Z (see that
+# file for the whole sequence). The verify job refuses a tag whose version is
+# not stamped.
+#
+# The repository must be public: the BCR downloads the archive from the
+# release. The BCR pull request comes from walle's machine account
+# (BCR_PUBLISH_TOKEN secret, WALLE_BOT_NAME and WALLE_BOT_EMAIL variables),
+# which must have signed Google's CLA, as for the project's other modules.
+#
+# The release stays a draft until the BCR publish has attached its
+# attestations; then finalize publishes it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: v
+        name: The tag names a version, and the module and the plugin are stamped with it
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          scripts/set-version.sh --check "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # The BCR accepts a source archive's attestation only from this workflow: it
+  # runs the Bazel tests, then release_prep.sh, attests what that writes and
+  # creates the release (a draft) with the archive and the notes.
+  release:
+    name: Release tpp_bridge (bazel-contrib release_ruleset)
+    needs: verify
+    # By tag, not by commit SHA like the other actions: the BCR checks the
+    # attestations with slsa-verifier, which accepts a builder only at a tag.
+    uses: bazel-contrib/.github/.github/workflows/release_ruleset.yaml@v7.7.0
+    with:
+      tag_name: ${{ github.ref_name }}
+      release_files: |
+        tpp_bridge-*.tar.gz
+        tpp_bridge-*.tar.gz.sha256
+      bazel_test_command: bazel test //... --repo_env=ANDROID_HOME= && cd e2e && bazel build //... --repo_env=ANDROID_HOME=
+      draft: true
+      prerelease: ${{ contains(needs.verify.outputs.version, '-') }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+
+  bcr-enabled:
+    name: Check BCR publishing
+    needs: release
+    runs-on: ubuntu-24.04
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        env:
+          TOKEN: ${{ secrets.BCR_PUBLISH_TOKEN }}
+          BOT: ${{ vars.WALLE_BOT_NAME }}
+        run: |
+          if [[ -n "$TOKEN" && -z "$BOT" ]]; then
+            echo "::error::BCR_PUBLISH_TOKEN is set but WALLE_BOT_NAME and WALLE_BOT_EMAIL are not"
+            exit 1
+          fi
+          if [[ -n "$TOKEN" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::BCR_PUBLISH_TOKEN is not set; not publishing to the BCR"
+          fi
+
+  publish-bcr:
+    name: Publish tpp_bridge to the Bazel Central Registry
+    needs: bcr-enabled
+    if: ${{ needs.bcr-enabled.outputs.enabled == 'true' }}
+    # By tag, for the same reason as release.
+    uses: bazel-contrib/publish-to-bcr/.github/workflows/publish.yaml@v1.7.0
+    with:
+      tag_name: ${{ github.ref_name }}
+      tag_prefix: v
+      registry_fork: ${{ vars.BCR_FORK || 'the-protobuf-project/bazel-central-registry' }}
+      attest: true
+      # Ready for review, not a draft: the BCR's reviewer skips drafts.
+      draft: false
+      author_name: ${{ vars.WALLE_BOT_NAME }}
+      author_email: ${{ vars.WALLE_BOT_EMAIL }}
+      committer_name: ${{ vars.WALLE_BOT_NAME }}
+      committer_email: ${{ vars.WALLE_BOT_EMAIL }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    secrets:
+      publish_token: ${{ secrets.BCR_PUBLISH_TOKEN }}
+
+  # Publishes the draft once it has the archive and its provenance.
+  finalize:
+    name: Publish the GitHub release
+    needs: [verify, release, publish-bcr]
+    if: >-
+      ${{ always() && needs.release.result == 'success' &&
+      contains(fromJSON('["success", "skipped"]'), needs.publish-bcr.result) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: The draft has every file, then publish it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          have="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          for want in "tpp_bridge-$VERSION.tar.gz" "tpp_bridge-$VERSION.tar.gz.intoto.jsonl"; do
+            grep -qxF "$want" <<<"$have" || { echo "::error::the draft release has no $want"; exit 1; }
+          done
+          latest=true
+          if [[ "$VERSION" == *-* ]]; then latest=false; fi
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest="$latest"
