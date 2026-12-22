@@ -1,1 +1,5 @@
 target/
+/bazel-*
+/e2e/bazel-*
+# What .github/workflows/release_prep.sh writes.
+/tpp_bridge-*.tar.gz*

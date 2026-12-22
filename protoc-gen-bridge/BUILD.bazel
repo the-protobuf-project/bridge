@@ -1,0 +1,33 @@
+load("@bridge_crates//:defs.bzl", "all_crate_deps")
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_test")
+
+exports_files([
+    "Cargo.toml",
+    "Cargo.lock",
+])
+
+# The plugin, as Cargo builds it. askama reads the templates while the crate
+# compiles, so they are compile data.
+rust_binary(
+    name = "protoc-gen-bridge",
+    srcs = glob(["src/**/*.rs"]),
+    compile_data = glob(["templates/**"]),
+    edition = "2024",
+    proc_macro_deps = all_crate_deps(proc_macro = True),
+    visibility = ["//visibility:public"],
+    deps = all_crate_deps(normal = True),
+)
+
+# The unit tests and the golden cases of testdata (src/tests.rs). Cargo runs
+# a test in the package's directory and Bazel does not, so the test moves
+# there itself; KILN is the pinned binary, from that directory.
+rust_test(
+    name = "protoc-gen-bridge_test",
+    size = "small",
+    crate = ":protoc-gen-bridge",
+    data = glob(["testdata/**"]) + ["//protoc-gen-bridge/bazel:kiln"],
+    env = {
+        "BRIDGE_PLUGIN_DIR": package_name(),
+        "KILN": "../$(rootpath //protoc-gen-bridge/bazel:kiln)",
+    },
+)

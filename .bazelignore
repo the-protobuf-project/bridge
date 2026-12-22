@@ -1,0 +1,7 @@
+# The examples are built by their own tools (see examples/petstore/generate.sh).
+examples
+docs
+# A module of its own that depends on this one (bazel build from e2e/).
+e2e
+# Cargo's output.
+protoc-gen-bridge/target

@@ -8,6 +8,10 @@ use kiln_abi::{golden, plugintest};
 #[test]
 fn cases() {
     crate::setup();
+    // Under Bazel the test starts at the workspace root (see BUILD.bazel).
+    if let Ok(dir) = std::env::var("BRIDGE_PLUGIN_DIR") {
+        std::env::set_current_dir(dir).expect("the plugin's directory");
+    }
     for c in plugintest::cases("testdata") {
         let req = plugintest::request(&c.protos, &c.param);
         let got = plugintest::generate(&crate::options(), &req, crate::generate::generate);
