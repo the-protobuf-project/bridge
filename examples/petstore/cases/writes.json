@@ -1,0 +1,52 @@
+[
+  {
+    "name": "create a pet",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","photoUrls":["u"],"status":"PET_STATE_PENDING","tags":[{"name":"t"}],"category":{"id":"4"}}},
+    "http": {"method":"POST","path":"/pet","body":{"name":"rex","photoUrls":["u"],"status":"pending","tags":[{"name":"t"}],"category":{"id":4}}},
+    "respond": {"status":200,"body":{"id":12,"name":"rex","photoUrls":["u"],"status":"pending"}},
+    "reply": {"pet":{"name":"pets/12","displayName":"rex","photoUrls":["u"],"status":"PET_STATE_PENDING"}}
+  },
+  {
+    "name": "update a pet sends its id",
+    "method": "/petstore.pet.v1.PetService/ModifyPet",
+    "request": {"pet":{"name":"pets/12","displayName":"rex","photoUrls":[]}},
+    "http": {"method":"PUT","path":"/pet","body":{"id":12,"name":"rex","photoUrls":[]}},
+    "respond": {"status":200,"body":{"id":12,"name":"rex","photoUrls":[]}},
+    "reply": {"pet":{"name":"pets/12","displayName":"rex"}}
+  },
+  {
+    "name": "place an order",
+    "method": "/petstore.store.v1.StoreService/PlaceOrder",
+    "request": {"order":{"petId":"pets/3","quantity":2,"shipDate":"2026-01-02T03:04:05Z"}},
+    "http": {"method":"POST","path":"/store/order","body":{"petId":3,"quantity":2,"shipDate":"2026-01-02T03:04:05Z"}},
+    "respond": {"status":200,"body":{"id":9,"petId":3,"quantity":2}},
+    "reply": {"order":{"name":"orders/9","petId":"pets/3","quantity":2}}
+  },
+  {
+    "name": "a name of the wrong form is refused before any call",
+    "method": "/petstore.store.v1.StoreService/PlaceOrder",
+    "request": {"order":{"petId":"dogs/3"}},
+    "code": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "delete a pet",
+    "method": "/petstore.pet.v1.PetService/RemovePet",
+    "request": {"petId":"7"},
+    "http": {"method":"DELETE","path":"/pet/7"},
+    "respond": {"status":200},
+    "reply": {}
+  },
+  {
+    "name": "a write that is not switched on makes no call",
+    "method": "/petstore.store.v1.StoreService/RemoveOrder",
+    "request": {"orderId":"7"},
+    "code": "PERMISSION_DENIED"
+  },
+  {
+    "name": "a method with no call is unimplemented",
+    "method": "/petstore.pet.v1.PetService/UploadFile",
+    "request": {"petId":"7"},
+    "code": "UNIMPLEMENTED"
+  }
+]

@@ -1,0 +1,14 @@
+# What the Petstore protos cannot say about the source API. No secret
+# belongs here.
+
+# Reads are on by default. Each method that changes data is listed here.
+writes:
+  - petstore.pet.v1.PetService.AddPet
+  - petstore.pet.v1.PetService.ModifyPet
+  - petstore.pet.v1.PetService.RemovePet
+  - petstore.store.v1.StoreService.PlaceOrder
+
+# A source property that is not its field's JSON name: Pet's "name" became
+# display_name, because name is the resource name in the AIPs.
+fields:
+  petstore.pet.v1.Pet.display_name: name

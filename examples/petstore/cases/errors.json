@@ -1,0 +1,99 @@
+[
+  {
+    "name": "the source answers 400",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"1"},
+    "http": {"method":"GET","path":"/pet/1"},
+    "respond": {"status":400,"body":{"secret":"do not repeat this"}},
+    "code": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "the source answers 401",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"1"},
+    "http": {"method":"GET","path":"/pet/1"},
+    "respond": {"status":401,"body":{"secret":"do not repeat this"}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "the source answers 403",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"1"},
+    "http": {"method":"GET","path":"/pet/1"},
+    "respond": {"status":403,"body":{"secret":"do not repeat this"}},
+    "code": "PERMISSION_DENIED"
+  },
+  {
+    "name": "the source answers 404",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"1"},
+    "http": {"method":"GET","path":"/pet/1"},
+    "respond": {"status":404,"body":{"secret":"do not repeat this"}},
+    "code": "NOT_FOUND"
+  },
+  {
+    "name": "the source answers 409",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"1"},
+    "http": {"method":"GET","path":"/pet/1"},
+    "respond": {"status":409,"body":{"secret":"do not repeat this"}},
+    "code": "ABORTED"
+  },
+  {
+    "name": "the source answers 422",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"1"},
+    "http": {"method":"GET","path":"/pet/1"},
+    "respond": {"status":422,"body":{"secret":"do not repeat this"}},
+    "code": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "the source answers 429",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"1"},
+    "http": {"method":"GET","path":"/pet/1"},
+    "respond": {"status":429,"body":{"secret":"do not repeat this"}},
+    "code": "RESOURCE_EXHAUSTED"
+  },
+  {
+    "name": "the source answers 500",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"1"},
+    "http": {"method":"GET","path":"/pet/1"},
+    "respond": {"status":500,"body":{"secret":"do not repeat this"}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "the source answers 503",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"1"},
+    "http": {"method":"GET","path":"/pet/1"},
+    "respond": {"status":503,"body":{"secret":"do not repeat this"}},
+    "code": "UNAVAILABLE"
+  },
+  {
+    "name": "the source answers 504",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"1"},
+    "http": {"method":"GET","path":"/pet/1"},
+    "respond": {"status":504,"body":{"secret":"do not repeat this"}},
+    "code": "DEADLINE_EXCEEDED"
+  },
+  {
+    "name": "a 409 to a create already exists",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","photoUrls":[]}},
+    "http": {"method":"POST","path":"/pet","body":{"name":"rex","photoUrls":[]}},
+    "respond": {"status":409},
+    "code": "ALREADY_EXISTS"
+  },
+  {
+    "name": "the source does not answer in time",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"1"},
+    "timeout_ms": 50,
+    "http": {"method":"GET","path":"/pet/1"},
+    "respond": {"status":200,"body":{"id":1,"name":"doggie","photoUrls":["a"]},"delay_ms":400},
+    "code": "DEADLINE_EXCEEDED"
+  }
+]

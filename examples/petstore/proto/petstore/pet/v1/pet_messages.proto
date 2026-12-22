@@ -1,0 +1,148 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package petstore.pet.v1;
+
+import "google/api/field_behavior.proto";
+import "petstore/pet/v1/enums.proto";
+import "petstore/pet/v1/pet.proto";
+
+option go_package = "example.com/petstore/gen/pet/v1;petpb";
+option java_multiple_files = true;
+option java_outer_classname = "PetMessagesProto";
+option java_package = "com.petstore.pet.v1";
+
+// Request message for PetService.ModifyPet.
+message ModifyPetRequest {
+  // Update an existent pet in the store
+  Pet pet = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Response message for PetService.ModifyPet.
+message ModifyPetResponse {
+  // The result.
+  Pet pet = 1;
+}
+
+// Request message for PetService.AddPet.
+message AddPetRequest {
+  // Create a new pet in the store
+  Pet pet = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Response message for PetService.AddPet.
+message AddPetResponse {
+  // The result.
+  Pet pet = 1;
+}
+
+// Request message for PetService.FindPetsStatus.
+message FindPetsStatusRequest {
+  // Status values that need to be considered for filter
+  FindPetsStatusCode status = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The maximum number of results to return (AIP-158).
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous call (AIP-158).
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for PetService.FindPetsStatus.
+message FindPetsStatusResponse {
+  // The results on this page.
+  repeated Pet pets = 1;
+
+  // A token for the next page; empty on the last page.
+  string next_page_token = 2;
+}
+
+// Request message for PetService.FindPetsTags.
+message FindPetsTagsRequest {
+  // Tags to filter by
+  repeated string tags = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The maximum number of results to return (AIP-158).
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous call (AIP-158).
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for PetService.FindPetsTags.
+message FindPetsTagsResponse {
+  // The results on this page.
+  repeated Pet pets = 1;
+
+  // A token for the next page; empty on the last page.
+  string next_page_token = 2;
+}
+
+// Request message for PetService.FindPetId.
+message FindPetIdRequest {
+  // ID of pet to return
+  int64 pet_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Response message for PetService.FindPetId.
+message FindPetIdResponse {
+  // The result.
+  Pet pet = 1;
+}
+
+// Request message for PetService.ModifyPetForm.
+message ModifyPetFormRequest {
+  // ID of pet that needs to be updated
+  int64 pet_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Name of pet that needs to be updated
+  string display_name = 2 [
+    (google.api.field_behavior) = OPTIONAL,
+    json_name = "name"
+  ];
+
+  // Status of pet that needs to be updated
+  string status = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for PetService.ModifyPetForm.
+message ModifyPetFormResponse {
+  // The result.
+  Pet pet = 1;
+}
+
+// Request message for PetService.RemovePet.
+message RemovePetRequest {
+  // Pet id to delete
+  int64 pet_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Response message for PetService.RemovePet.
+message RemovePetResponse {
+}
+
+// Request message for PetService.UploadFile.
+message UploadFileRequest {
+  // ID of pet to update
+  int64 pet_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Additional Metadata
+  string additional_metadata = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The request payload.
+  bytes payload = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for PetService.UploadFile.
+message UploadFileResponse {
+  // The code of the response.
+  int32 code = 1;
+
+  // The type of the response.
+  string type = 2;
+
+  // The message of the response.
+  string message = 3;
+}

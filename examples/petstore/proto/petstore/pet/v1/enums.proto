@@ -1,0 +1,41 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package petstore.pet.v1;
+
+option go_package = "example.com/petstore/gen/pet/v1;petpb";
+option java_multiple_files = true;
+option java_outer_classname = "EnumsProto";
+option java_package = "com.petstore.pet.v1";
+
+// FindPetsStatusState enumerates the values of find pets status state.
+enum FindPetsStatusCode {
+  // The value is unknown or was not set.
+  FIND_PETS_STATUS_CODE_UNSPECIFIED = 0;
+
+  // Wire value "available".
+  FIND_PETS_STATUS_CODE_AVAILABLE = 1;
+
+  // Wire value "pending".
+  FIND_PETS_STATUS_CODE_PENDING = 2;
+
+  // Wire value "sold".
+  FIND_PETS_STATUS_CODE_SOLD = 3;
+}
+
+// pet status in the store
+enum PetState {
+  // The value is unknown or was not set.
+  PET_STATE_UNSPECIFIED = 0;
+
+  // Wire value "available".
+  PET_STATE_AVAILABLE = 1;
+
+  // Wire value "pending".
+  PET_STATE_PENDING = 2;
+
+  // Wire value "sold".
+  PET_STATE_SOLD = 3;
+}

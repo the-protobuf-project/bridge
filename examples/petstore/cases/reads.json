@@ -1,0 +1,82 @@
+[
+  {
+    "name": "get a pet",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"10"},
+    "http": {"method":"GET","path":"/pet/10"},
+    "respond": {"status":200,"body":{"id":10,"name":"doggie","photoUrls":["a"],"category":{"id":1,"name":"Dogs"},"tags":[{"id":2,"name":"t"}],"status":"available"}},
+    "reply": {"pet":{"name":"pets/10","displayName":"doggie","category":{"id":"1","name":"Dogs"},"photoUrls":["a"],"tags":[{"id":"2","name":"t"}],"status":"PET_STATE_AVAILABLE"}}
+  },
+  {
+    "name": "null and missing are both unset",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"11"},
+    "http": {"method":"GET","path":"/pet/11"},
+    "respond": {"status":200,"body":{"id":11,"name":"x","photoUrls":[],"category":null,"status":null}},
+    "reply": {"pet":{"name":"pets/11","displayName":"x"}}
+  },
+  {
+    "name": "an unknown enum value is unspecified",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"12"},
+    "http": {"method":"GET","path":"/pet/12"},
+    "respond": {"status":200,"body":{"id":12,"name":"doggie","photoUrls":["a"],"status":"retired"}},
+    "reply": {"pet":{"name":"pets/12","displayName":"doggie","photoUrls":["a"]}}
+  },
+  {
+    "name": "large integers keep every digit",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"9007199254740993"},
+    "http": {"method":"GET","path":"/pet/9007199254740993"},
+    "respond": {"status":200,"raw":"{\"id\":9007199254740993,\"name\":\"big\",\"photoUrls\":[],\"category\":{\"id\":9223372036854775807}}"},
+    "reply": {"pet":{"name":"pets/9007199254740993","displayName":"big","category":{"id":"9223372036854775807"}}}
+  },
+  {
+    "name": "a date-time is a timestamp",
+    "method": "/petstore.store.v1.StoreService/FindOrderId",
+    "request": {"orderId":"5"},
+    "http": {"method":"GET","path":"/store/order/5"},
+    "respond": {"status":200,"body":{"id":5,"petId":198772,"quantity":7,"shipDate":"2026-01-02T03:04:05.250Z","status":"approved","complete":true}},
+    "reply": {"order":{"name":"orders/5","petId":"pets/198772","quantity":7,"shipDate":"2026-01-02T03:04:05.250Z","status":"ORDER_STATE_APPROVED","complete":true}}
+  },
+  {
+    "name": "an empty page",
+    "method": "/petstore.pet.v1.PetService/FindPetsStatus",
+    "request": {"status":"FIND_PETS_STATUS_CODE_SOLD","pageSize":5},
+    "http": {"method":"GET","path":"/pet/findByStatus","query":"status=sold"},
+    "respond": {"status":200,"body":[]},
+    "reply": {}
+  },
+  {
+    "name": "a list with a repeated parameter",
+    "method": "/petstore.pet.v1.PetService/FindPetsTags",
+    "request": {"tags":["a","b c"]},
+    "http": {"method":"GET","path":"/pet/findByTags","query":"tags=a&tags=b%20c"},
+    "respond": {"status":200,"body":[{"id":1,"name":"doggie","photoUrls":["a"]},{"id":2,"name":"doggie","photoUrls":["a"],"status":"sold"}]},
+    "reply": {"pets":[{"name":"pets/1","displayName":"doggie","photoUrls":["a"]},{"name":"pets/2","displayName":"doggie","photoUrls":["a"],"status":"PET_STATE_SOLD"}]}
+  },
+  {
+    "name": "a map",
+    "method": "/petstore.store.v1.StoreService/FindInventory",
+    "request": {},
+    "http": {"method":"GET","path":"/store/inventory"},
+    "respond": {"status":200,"body":{"sold":3,"available":7}},
+    "reply": {"result":{"sold":3,"available":7}}
+  },
+  {
+    "name": "a plain string reply and optional parameters",
+    "method": "/petstore.user.v1.UserService/LoginUser",
+    "request": {"username":"ann"},
+    "http": {"method":"GET","path":"/user/login","query":"username=ann"},
+    "respond": {"status":200,"body":"logged in"},
+    "reply": {"result":"logged in"}
+  },
+  {
+    "name": "a string id",
+    "method": "/petstore.user.v1.UserService/FindUserName",
+    "request": {"username":"ann"},
+    "http": {"method":"GET","path":"/user/ann"},
+    "respond": {"status":200,"body":{"id":3,"username":"ann","firstName":"Ann","userStatus":1}},
+    "reply": {"user":{"name":"users/ann","id":"3","firstName":"Ann","userStatus":1}}
+  }
+]

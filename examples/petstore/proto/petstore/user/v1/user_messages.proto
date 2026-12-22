@@ -1,0 +1,96 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package petstore.user.v1;
+
+import "google/api/field_behavior.proto";
+import "petstore/user/v1/user.proto";
+
+option go_package = "example.com/petstore/gen/user/v1;userpb";
+option java_multiple_files = true;
+option java_outer_classname = "UserMessagesProto";
+option java_package = "com.petstore.user.v1";
+
+// Request message for UserService.AddUser.
+message AddUserRequest {
+  // Created user object
+  User user = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for UserService.AddUser.
+message AddUserResponse {
+  // The result.
+  User user = 1;
+}
+
+// Request message for UserService.AddUsersListInput.
+message AddUsersListInputRequest {
+  // The request payload.
+  repeated string user = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for UserService.AddUsersListInput.
+message AddUsersListInputResponse {
+  // The result.
+  User user = 1;
+}
+
+// Request message for UserService.LoginUser.
+message LoginUserRequest {
+  // The user name for login
+  string username = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The password for login in clear text
+  string password = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for UserService.LoginUser.
+message LoginUserResponse {
+  // The result.
+  string result = 1;
+}
+
+// Request message for UserService.LogoutUser.
+message LogoutUserRequest {
+}
+
+// Response message for UserService.LogoutUser.
+message LogoutUserResponse {
+}
+
+// Request message for UserService.FindUserName.
+message FindUserNameRequest {
+  // The name that needs to be fetched. Use user1 for testing
+  string username = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Response message for UserService.FindUserName.
+message FindUserNameResponse {
+  // The result.
+  User user = 1;
+}
+
+// Request message for UserService.ModifyUser.
+message ModifyUserRequest {
+  // name that need to be deleted
+  string username = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Update an existent user in the store
+  User user = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for UserService.ModifyUser.
+message ModifyUserResponse {
+}
+
+// Request message for UserService.RemoveUser.
+message RemoveUserRequest {
+  // The name that needs to be deleted
+  string username = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Response message for UserService.RemoveUser.
+message RemoveUserResponse {
+}
