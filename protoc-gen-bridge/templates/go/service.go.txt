@@ -1,0 +1,15 @@
+
+// {{ name }}Bridge answers {{ name }} by calling the source API through its
+// SDK. A method it has no call for returns UNIMPLEMENTED; bridge.report.md
+// lists each one and why.
+type {{ name }}Bridge struct {
+	Unimplemented{{ name }}Server
+	sdk sdk.ClientWithResponsesInterface
+}
+
+// New{{ name }}Bridge returns a {{ name }}Server that calls the source API
+// with client. The client carries the address, the credentials and the HTTP
+// settings; the bridge adds none.
+func New{{ name }}Bridge(client sdk.ClientWithResponsesInterface) *{{ name }}Bridge {
+	return &{{ name }}Bridge{sdk: client}
+}

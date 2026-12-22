@@ -1,0 +1,117 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+//! Go names that other generators choose: protoc-gen-go for the protos and
+//! oapi-codegen for the SDK. A name here must be the one they write.
+
+use crate::model::{Home, Kind};
+
+/// protoc-gen-go's name of a field or a message: "pet_id" is "PetId".
+pub fn pb(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < b.len() {
+        let c = b[i];
+        let lower_next = b.get(i + 1).is_some_and(u8::is_ascii_lowercase);
+        match c {
+            b'.' if lower_next => {}
+            b'.' => out.push('_'),
+            b'_' if i == 0 || b[i - 1] == b'.' => out.push('X'),
+            b'_' if lower_next => {}
+            _ if c.is_ascii_digit() => out.push(c as char),
+            _ => {
+                out.push(c.to_ascii_uppercase() as char);
+                while b.get(i + 1).is_some_and(u8::is_ascii_lowercase) {
+                    i += 1;
+                    out.push(b[i] as char);
+                }
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+/// oapi-codegen's name of a schema, a property or an operation: the first
+/// letter and each letter after a separator in capitals, separators gone.
+pub fn sdk(s: &str) -> String {
+    let mut out = String::new();
+    let mut up = true;
+    for c in s.chars() {
+        if !c.is_ascii_alphanumeric() {
+            up = true;
+        } else if up {
+            out.push(c.to_ascii_uppercase());
+            up = false;
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// The SDK's type of an enum, by where the source document declares it.
+pub fn sdk_enum(home: &Home) -> String {
+    match home {
+        Home::Schema(name) => sdk(name),
+        Home::Property(schema, property) => sdk(schema) + &sdk(property),
+        Home::Param(op, param) => format!("{}Params{}", sdk(op), sdk(param)),
+    }
+}
+
+/// The Go type of a scalar of the source API, as oapi-codegen writes it.
+pub fn sdk_scalar(kind: &str, format: &str) -> &'static str {
+    match (kind, format) {
+        ("integer", "int32") => "int32",
+        ("integer", "int64") => "int64",
+        ("integer", _) => "int",
+        ("number", "double") => "float64",
+        ("number", _) => "float32",
+        ("boolean", _) => "bool",
+        _ => "string",
+    }
+}
+
+/// The Go type of a proto scalar.
+pub fn pb_scalar(proto: &str) -> &'static str {
+    match proto {
+        "int32" | "sint32" => "int32",
+        "int64" | "sint64" => "int64",
+        "uint32" => "uint32",
+        "uint64" => "uint64",
+        "float" => "float32",
+        "double" => "float64",
+        "bool" => "bool",
+        _ => "string",
+    }
+}
+
+/// The test that a proto value of this kind is set, for the Go expression x.
+pub fn is_set(kind: &Kind, x: &str) -> String {
+    match kind {
+        Kind::Scalar { proto, .. } if proto == "bool" => x.to_owned(),
+        Kind::Scalar { proto, .. } if proto != "string" => format!("{x} != 0"),
+        Kind::Enum { .. } => format!("{x} != 0"),
+        Kind::Message { .. } | Kind::Timestamp => format!("{x} != nil"),
+        _ => format!("{x} != \"\""),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names() {
+        assert_eq!(pb("pet_id"), "PetId");
+        assert_eq!(pb("photo_uris"), "PhotoUris");
+        assert_eq!(pb("field_1"), "Field_1");
+        assert_eq!(sdk("getPetById"), "GetPetById");
+        assert_eq!(sdk("api_key"), "ApiKey");
+        assert_eq!(
+            sdk_enum(&Home::Param("findPetsByStatus".into(), "status".into())),
+            "FindPetsByStatusParamsStatus"
+        );
+    }
+}

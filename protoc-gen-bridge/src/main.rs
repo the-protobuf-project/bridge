@@ -1,15 +1,36 @@
-//! protoc-gen-bridge is a kiln plugin. It is an ordinary protoc plugin, so
-//! kiln, protoc and buf all run it:
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+//! protoc-gen-bridge is a kiln plugin. From protos that keep the routes of
+//! another API (as onramp writes them with --http-routes source), it
+//! generates a gRPC server that answers each method by calling that API.
 //!
 //! ```text
-//! kiln --emit=bridge=gen
-//! protoc --bridge_out=gen api.proto
+//! kiln --emit=bridge=gen -C bridge.lang=go
+//! protoc --bridge_out=gen --bridge_opt=lang=go api.proto
 //! ```
 //!
 //! Under kiln the API graph and the facts come with the request. Under protoc
 //! and buf the plugin runs kiln to get them, so kiln must be installed.
 
+mod body;
+mod build;
+mod config;
+mod convert;
+mod enums;
 mod generate;
+mod goexpr;
+mod gofield;
+mod gomethod;
+mod gonames;
+mod gotype;
+mod model;
+mod names;
+mod pack;
+mod pair;
+mod params;
+mod render;
+mod spec;
 #[cfg(test)]
 mod tests;
 

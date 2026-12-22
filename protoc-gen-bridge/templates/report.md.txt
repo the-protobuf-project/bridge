@@ -1,0 +1,28 @@
+# Bridge report
+
+What protoc-gen-bridge generated, and what it left out and why.
+{% for s in model.services %}
+## {{ s.name }}
+
+| Method | Calls | Reads only | Generated | Switched on |
+| --- | --- | --- | --- | --- |
+{%- for op in s.ops %}
+| {{ op.name }} | {{ op.id }}: {{ op.verb }} {{ op.path }} | {% if op.read_only %}yes{% else %}no{% endif %} | {% if op.unsupported.is_empty() %}yes{% else %}no{% endif %} | {% if op.enabled %}yes{% else %}no{% endif %} |
+{%- endfor %}
+{% for op in s.ops %}{% if !op.unsupported.is_empty() %}
+- {{ op.name }} is not generated and returns UNIMPLEMENTED: {{ op.unsupported }}.
+{%- endif %}{% endfor %}
+{%- for op in s.ops %}{% if op.unsupported.is_empty() && op.enabled %}{% for u in op.unsent %}
+- {{ op.name }} does not send {{ u }}.
+{%- endfor %}{% endif %}{% endfor %}
+{% endfor %}
+A method that is generated and not switched on changes data and is not
+listed under writes in bridge.yaml; it returns PERMISSION_DENIED.
+
+## Messages
+{% for c in model.converters %}
+- {{ c.message }} pairs with the schema {{ c.schema }}.
+{%- for k in c.skipped %}
+  - Not converted: {{ k }}.
+{%- endfor %}
+{%- endfor %}
