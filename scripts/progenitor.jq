@@ -10,16 +10,30 @@
 #     the bridge reads their status and never their body;
 #   - opens the enums of properties: progenitor's enums are closed, so one
 #     word the document does not list would fail a whole reply;
-#   - moves "nullable" from a named object schema to each reference to it,
-#     so that the type is a plain struct held in an Option, and drops the
+#   - moves "nullable" from a named object, union or enum schema to each
+#     reference,
+#     so that the type is a plain one held in an Option, and drops the
 #     titles, which progenitor names inner types by and which repeat;
-#   - drops the length and pattern limits of strings, which would make each
-#     a type of its own that checks them; the source API checks them.
-(.components.schemas | to_entries | map(select(.value.nullable == true and .value.type == "object") | "#/components/schemas/" + .key)) as $nullable
-| (.components.schemas |= map_values(if .nullable == true and .type == "object" then del(.nullable) else . end))
+#   - drops the limits of strings and numbers (length, pattern, minimum),
+#     which would make each a type of its own that checks them; the source
+#     API checks them;
+#   - writes a named schema that is one plain value (a string, a number or
+#     a boolean with no list of words) in place where it is used, so that
+#     it is that value and not a type that wraps it;
+#   - drops the default of a value, which would make a property that may be
+#     absent one that the SDK always sends.
+def wrapped: .nullable == true and (.type == "object" or has("anyOf") or has("oneOf") or has("enum"));
+(.components.schemas | to_entries | map(select(.value | wrapped) | "#/components/schemas/" + .key)) as $nullable
+| (.components.schemas |= map_values(if wrapped then del(.nullable) | if has("enum") then .enum -= [null] else . end else . end))
 | walk(if type == "object" and (keys == ["$ref"]) and (.["$ref"] as $r | $nullable | index($r))
        then {nullable: true, allOf: [.]} else . end)
-| walk(if type == "object" and .type == "string" then del(.maxLength, .minLength, .pattern) else . end)
+| walk(if type == "object" and (.type | type) == "string" and (.type | IN("string", "integer", "number", "boolean"))
+       then del(.maxLength, .minLength, .pattern, .minimum, .maximum, .exclusiveMinimum, .exclusiveMaximum, .multipleOf, .default)
+       else . end)
+| (.components.schemas | with_entries(select(.value | (.type | type) == "string" and (.type | IN("string", "integer", "number", "boolean")) and (has("enum") | not)))) as $plain
+| walk(if type == "object" and (keys == ["$ref"]) and (.["$ref"] | startswith("#/components/schemas/"))
+          and $plain[.["$ref"] | ltrimstr("#/components/schemas/")] != null
+       then $plain[.["$ref"] | ltrimstr("#/components/schemas/")] else . end)
 | walk(if type == "object" and (.title | type) == "string" and (has("type") or has("properties") or has("allOf") or has("oneOf") or has("anyOf")) then del(.title) else . end)
 | (.components.schemas |= map_values(
   if has("properties") then .properties |= map_values(del(.enum)) else . end))
