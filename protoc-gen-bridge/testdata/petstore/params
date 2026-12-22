@@ -1,0 +1,1 @@
+lang=go,spec=testdata/petstore/openapi.json,sdk=example.com/petstore/sdk,config=testdata/petstore/bridge.yaml

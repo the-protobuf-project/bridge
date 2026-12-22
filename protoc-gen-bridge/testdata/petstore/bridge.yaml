@@ -1,0 +1,5 @@
+writes:
+  - petstore.pet.v1.PetService.AddPet
+  - petstore.store.v1.StoreService.PlaceOrder
+fields:
+  petstore.pet.v1.Pet.display_name: name

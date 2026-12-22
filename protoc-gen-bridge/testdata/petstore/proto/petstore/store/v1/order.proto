@@ -1,0 +1,57 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package petstore.store.v1;
+
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "petstore/store/v1/enums.proto";
+
+option go_package = "example.com/petstore/gen/store/v1;storepb";
+option java_multiple_files = true;
+option java_outer_classname = "OrderProto";
+option java_package = "com.petstore.store.v1";
+
+// Order is an order resource.
+message Order {
+  option (google.api.resource) = {
+    type: "petstore.example.com/Order"
+    pattern: "orders/{order}"
+    singular: "order"
+    plural: "orders"
+  };
+
+  // The resource name of the order.
+  // Format: orders/{order}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The pet of the order.
+  //
+  // The source carries the raw petId; here it is the referenced resource's name.
+  string pet = 2 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference).type = "petstore.example.com/Pet",
+    json_name = "petId"
+  ];
+
+  // The quantity of the order.
+  int32 quantity = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The ship time of the order.
+  google.protobuf.Timestamp ship_time = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    json_name = "shipDate"
+  ];
+
+  // The complete of the order.
+  bool complete = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Order Status
+  OrderState state = 6 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    json_name = "status"
+  ];
+}

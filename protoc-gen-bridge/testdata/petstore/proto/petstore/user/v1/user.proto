@@ -1,0 +1,58 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package petstore.user.v1;
+
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/petstore/gen/user/v1;userpb";
+option java_multiple_files = true;
+option java_outer_classname = "UserProto";
+option java_package = "com.petstore.user.v1";
+
+// User is an user resource.
+message User {
+  option (google.api.resource) = {
+    type: "petstore.example.com/User"
+    pattern: "users/{user}"
+    singular: "user"
+    plural: "users"
+  };
+
+  // The resource name of the user.
+  // Format: users/{user}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The user number of the user.
+  int64 user_number = 2 [
+    (google.api.field_behavior) = OPTIONAL,
+    json_name = "id"
+  ];
+
+  // The given name of the user.
+  string given_name = 3 [
+    (google.api.field_behavior) = OPTIONAL,
+    json_name = "firstName"
+  ];
+
+  // The family name of the user.
+  string family_name = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    json_name = "lastName"
+  ];
+
+  // The email of the user.
+  string email = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // The password of the user.
+  string password = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // The phone of the user.
+  string phone = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // User Status
+  int32 user_status = 8 [(google.api.field_behavior) = OPTIONAL];
+}
