@@ -15,6 +15,10 @@ Branch `feat/bridge`, pushed to the private repository. No `main`, no tags.
 - Petstore in Rust (`examples/petstore/rust`): the SDK from cargo-progenitor
   0.14.0, protoc-gen-prost and protoc-gen-tonic 0.5.0 through kiln, and a
   test that runs the same 29 cases through tonic against a local mock.
+- Bazel: the module `tpp_bridge`. `//protoc-gen-bridge` is the plugin, built
+  from the crates of Cargo.lock; its test runs the unit tests and the golden
+  cases with the kiln 0.3.0 release binary, pinned by sha256. `e2e/` is a
+  module that depends on it. Bazel's and Cargo's binaries write the same.
 - Petstore example (`examples/petstore`): the SDK from oapi-codegen v2.9.0,
   the protos from onramp, the bridge, and a test that runs the generated
   server against a local mock of the source API.
@@ -59,6 +63,15 @@ Branch `feat/bridge`, pushed to the private repository. No `main`, no tags.
 - oneOf, allOf, nested resource patterns (`a/{a}/b/{b}`).
 - OpenAPI 3.1 documents (`type` as a list).
 - A larger spec than Petstore.
+- Bazel: a rule that runs the plugin on a proto_library, and the examples.
+- Publishing to the Bazel Central Registry. What is ready: `.bcr/`,
+  `scripts/set-version.sh`, `release_prep.sh` and `release.yaml`, as mcp
+  has them; the archive that release_prep.sh writes builds on its own. What
+  it waits for: a public repository, the BCR_PUBLISH_TOKEN secret and the
+  WALLE_BOT variables on this repository, and a tag. The release workflow
+  has not run. The registry's presubmit lists Bazel 9 only; 8 is not tried.
+- Release binaries of the plugin (the other plugins use GoReleaser; this one
+  is Rust).
 - Paging: page_size and page_token are not sent, and say so in the report.
 - protoc-gen-service's application shell (Go needs `store=true` today),
   and the cache, database, events, MCP and Code Mode layers over it.

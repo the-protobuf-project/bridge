@@ -24,9 +24,6 @@ nothing else.
   <img src="docs/assets/hero.svg" alt="A gRPC caller calls the generated bridge, which makes a typed SDK call to the source REST API and converts the answer back to messages." width="900">
 </p>
 
-A gRPC caller talks to the generated bridge, which calls the source REST API
-through its SDK and converts the answer back to messages.
-
 ## Contents
 
 - [Why](#why)
@@ -52,8 +49,12 @@ The plugin is built from a checkout. It needs Rust and
 [kiln](https://github.com/the-protobuf-project/kiln) on `PATH` (CI tests with 0.3.0).
 
 ```sh
-(cd protoc-gen-bridge && cargo build)
+(cd protoc-gen-bridge && cargo build)   # or: bazel build //protoc-gen-bridge
 ```
+
+Under Bazel the module is `tpp_bridge` and the plugin is
+`@tpp_bridge//protoc-gen-bridge`. It is set up for the Bazel Central Registry
+(`.bcr/`, `release.yaml`) but not published: there is no release yet.
 
 You bring three things, each made by an existing tool from one OpenAPI
 document: protos that keep the source routes (onramp), the messages and gRPC
@@ -69,12 +70,10 @@ kiln proto \
   -C bridge.config=bridge.yaml
 ```
 
-For Rust the tools are protoc-gen-prost, protoc-gen-tonic and progenitor, and
-the parameters are `bridge.lang=rust` and `bridge.sdk=petstore_sdk`, the SDK's
-crate. The plugin runs no other program, so run rustfmt over its files after.
-
-`examples/petstore/generate.sh` runs the whole chain for Petstore in both
-languages and is the worked example. Then register the bridge as a gRPC server:
+For Rust the tools are protoc-gen-prost, protoc-gen-tonic and progenitor, with
+`bridge.lang=rust` and `bridge.sdk=petstore_sdk` (the SDK's crate); run rustfmt
+over the files after. `examples/petstore/generate.sh` runs the whole chain in
+both languages. Then register the bridge as a gRPC server:
 
 ```go
 client, err := sdk.NewClientWithResponses(baseURL) // address, credentials, HTTP settings
@@ -174,13 +173,14 @@ A name in the file that matches nothing in the protos is an error.
 | `protoc-gen-bridge/` | The plugin |
 | `protoc-gen-bridge/templates/` | The layout of the generated files, one template per job |
 | `protoc-gen-bridge/testdata/` | Test cases and their golden output (`kiln plugin test`) |
+| `MODULE.bazel`, `e2e/`, `.bcr/` | The Bazel module `tpp_bridge`, a module that depends on it, and its registry entry |
 | `examples/petstore/` | Petstore end to end, with a test against a local mock |
 | `docs/` | The design and the progress |
 | `scripts/check-lines.sh` | Fails when a file passes 200 lines |
 
 `just check` runs what CI runs: format, clippy, unit and golden tests, the
-Petstore example in Go and Rust (generate, format, lints, test) and the line
-check.
+Petstore example in Go and Rust (generate, format, lints, test), the line
+check and Bazel.
 
 ## Status
 
@@ -190,6 +190,7 @@ check.
 | Rust output (progenitor SDK, prost and tonic types) | Works, tested; no hook into protoc-gen-service yet |
 | Bodies that are not one JSON object; date, uuid, email and byte formats | Reported, not converted |
 | oneOf, allOf, nested resource patterns, OpenAPI 3.1, paging, specs larger than Petstore | Not supported or not tried |
+| Bazel: the plugin and its tests | Works; ready for the BCR, not published; no rule that runs the plugin |
 | Cache, database, events, MCP and Code Mode | Later layers, through protoc-gen-service |
 
 [docs/PROGRESS.md](docs/PROGRESS.md) has the open questions.
