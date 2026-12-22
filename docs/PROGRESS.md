@@ -9,6 +9,12 @@ Branch `feat/bridge`, pushed to the private repository. No `main`, no tags.
   its own beside the protos' (`petpbbridge`), with one shared `bridgex`.
 - The hook into protoc-gen-service: `Handlers()` fills its handlers, tested
   in `examples/petstore/go/service_test.go`.
+- Rust output (`lang=rust`): the same converters, adapters and enum tables
+  over progenitor's SDK and prost's and tonic's types; one module,
+  `bridge.rs`, that mounts the rest; one shared `bridgex.rs`.
+- Petstore in Rust (`examples/petstore/rust`): the SDK from cargo-progenitor
+  0.14.0, protoc-gen-prost and protoc-gen-tonic 0.5.0 through kiln, and a
+  test that runs the same 29 cases through tonic against a local mock.
 - Petstore example (`examples/petstore`): the SDK from oapi-codegen v2.9.0,
   the protos from onramp, the bridge, and a test that runs the generated
   server against a local mock of the source API.
@@ -17,12 +23,34 @@ Branch `feat/bridge`, pushed to the private repository. No `main`, no tags.
   503, 504, a timeout, an empty page, null against missing, an unknown enum
   value, large integers, a date-time, and writes on and off.
 - Checks that pass: `cargo fmt --check`, `cargo clippy -D warnings`,
-  `cargo test`, `kiln plugin test`, `gofmt -l`, `go vet`, `go test`, a
-  second run that is byte-identical, `scripts/check-lines.sh`.
+  `cargo test`, `kiln plugin test` (a Go and a Rust case), `gofmt -l`,
+  `go vet`, `go test`; on the generated Rust `cargo fmt --check`,
+  `cargo clippy -D warnings`, `cargo test`; a second run that is
+  byte-identical; `scripts/check-lines.sh`.
+
+## Where Rust differs from Go
+
+- One request is not the same. A space in a query value is `%20` from the Go
+  SDK and `+` from the Rust SDK (progenitor, through reqwest). The Rust test
+  names the case and checks for exactly `+`; the shared case is unchanged.
+- The timeout case. tonic answers a caller's deadline itself, with CANCELLED,
+  before the bridge can. The Rust test puts the case's limit on the HTTP
+  client instead, and the bridge answers DEADLINE_EXCEEDED.
+- progenitor cannot read the Petstore document as it is: it wants one media
+  type for each body and one kind of success, and its enums are closed, so a
+  new word fails a whole reply. `examples/petstore/rust/sdk.jq` keeps JSON,
+  drops the `default` reply and opens the enums of properties.
+- An enum value with no word in the source API: Rust answers
+  INVALID_ARGUMENT; Go sends an empty word. Go should do as Rust does.
+- The plugin does not run rustfmt, so the build does, over the bridge's
+  files. The golden files are as the plugin wrote them.
+- No hook into protoc-gen-service for Rust yet; the bridge implements
+  tonic's trait directly.
+- Not checked against progenitor, since Petstore has none: date-time
+  parameters, optional enum and list parameters, maps of messages.
 
 ## Not done
 
-- Rust output (progenitor SDK, prost types).
 - Bodies that are not one JSON object: a list, a form, raw bytes. Such a
   method is reported and answers UNIMPLEMENTED (Petstore: UploadFile,
   AddUsersListInput).
@@ -45,6 +73,12 @@ Branch `feat/bridge`, pushed to the private repository. No `main`, no tags.
 2. onramp: a schema with both `name` and `displayName` gives two fields
    with one JSON name, which kiln rejects. To report with a small example.
 3. Other generators' files pass 200 lines (protoc-gen-go, oapi-codegen,
-   protoc-gen-service).
+   protoc-gen-service, progenitor, protoc-gen-prost, protoc-gen-tonic).
    They are exempt from the check by file name.
 4. The local onramp branch `feat/bridge-map` is not used and can go.
+5. kiln cannot run protoc-gen-tonic as it is: "protoc-gen-tonic inserts into
+   petstore/pet/v1/petstore.pet.v1.rs, which kiln does not support". The
+   example passes `tonic.no_include=true`. To report to kiln.
+6. Whether the Rust SDK must send `%20` as Go does. progenitor has a hook
+   that can rewrite a request, but only through its macro or a build script,
+   not through cargo-progenitor.

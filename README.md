@@ -9,9 +9,9 @@
   <code>protoc-gen-bridge</code> writes the converters and adapters between a gRPC service and the SDK of the API it answers from.
 </p>
 
-> **Status: not released.** Go output works and is tested on Petstore. Rust is
-> not written. There are no tags, packages or Buf Schema Registry module yet:
-> build from a checkout. See [Status](#status).
+> **Status: not released.** Go and Rust output work and are tested on Petstore
+> with the same cases. There are no tags, packages or Buf Schema Registry
+> module yet: build from a checkout. See [Status](#status).
 
 bridge is part of [The Protobuf Project](https://github.com/the-protobuf-project).
 It is a [kiln](https://github.com/the-protobuf-project/kiln) plugin, written
@@ -69,8 +69,12 @@ kiln proto \
   -C bridge.config=bridge.yaml
 ```
 
-`examples/petstore/generate.sh` runs the whole chain for Petstore and is the
-worked example. Then register the bridge as a gRPC server:
+For Rust the tools are protoc-gen-prost, protoc-gen-tonic and progenitor, and
+the parameters are `bridge.lang=rust` and `bridge.sdk=petstore_sdk`, the SDK's
+crate. The plugin runs no other program, so run rustfmt over its files after.
+
+`examples/petstore/generate.sh` runs the whole chain for Petstore in both
+languages and is the worked example. Then register the bridge as a gRPC server:
 
 ```go
 client, err := sdk.NewClientWithResponses(baseURL) // address, credentials, HTTP settings
@@ -78,6 +82,11 @@ bridge := petpbbridge.NewPetServiceBridge(client)
 
 petpb.RegisterPetServiceServer(server, bridge) // as it is, or
 svc, err := petpbsvc.NewPetServiceServer(bridge.Handlers(), petpbsvc.NopPetServiceHooks{}) // under protoc-gen-service
+```
+
+```rust
+let client = petstore_sdk::Client::new(base_url); // or new_with_client, with your reqwest client
+let service = PetServiceServer::new(PetServiceBridge::new(client));
 ```
 
 The caller builds the SDK client, so no secret is in generated code or in
@@ -129,7 +138,9 @@ An error never repeats the source's body. The full table is in
 The adapter makes one call and does not retry. An integer id is a name such
 as `pets/10`; a name of the wrong form is INVALID_ARGUMENT before any call.
 29 cases in `examples/petstore/cases` check the exact HTTP request and the
-gRPC reply or code, against a local mock of the source API.
+gRPC reply or code, against a local mock of the source API. Go and Rust run
+the same files. One request differs: a space in a query value goes out as
+`%20` from the Go SDK and as `+` from the Rust SDK.
 
 ## Configuration
 
@@ -137,12 +148,13 @@ The plugin's parameters:
 
 | Parameter | Meaning |
 | --- | --- |
-| `lang` | `go`. Rust is not written yet. |
+| `lang` | `go` or `rust`. Required. |
 | `spec` | The OpenAPI document of the source API. Required. |
-| `sdk` | The Go import path of its SDK. Required. |
+| `sdk` | Its SDK: the Go import path, or the Rust crate. Required. |
 | `service` | The Go module of protoc-gen-service's output; adds `Handlers()`. Optional. |
 | `config` | `bridge.yaml`; optional. |
-| `paths`, `module` | As protoc-gen-go. |
+| `rust_proto` | Rust: the module where prost's packages are mounted. Default `crate`. |
+| `paths`, `module` | Go: as protoc-gen-go. |
 
 An unknown parameter is an error. `bridge.yaml` holds what the protos cannot say:
 
@@ -167,14 +179,15 @@ A name in the file that matches nothing in the protos is an error.
 | `scripts/check-lines.sh` | Fails when a file passes 200 lines |
 
 `just check` runs what CI runs: format, clippy, unit and golden tests, the
-Petstore example (generate, vet, test) and the line check.
+Petstore example in Go and Rust (generate, format, lints, test) and the line
+check.
 
 ## Status
 
 | Area | State |
 | --- | --- |
 | Go output, and the hook into protoc-gen-service (`Handlers()`) | Works, tested |
-| Rust output (progenitor SDK, prost types) | Not written |
+| Rust output (progenitor SDK, prost and tonic types) | Works, tested; no hook into protoc-gen-service yet |
 | Bodies that are not one JSON object; date, uuid, email and byte formats | Reported, not converted |
 | oneOf, allOf, nested resource patterns, OpenAPI 3.1, paging, specs larger than Petstore | Not supported or not tried |
 | Cache, database, events, MCP and Code Mode | Later layers, through protoc-gen-service |
