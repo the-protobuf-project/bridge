@@ -42,9 +42,15 @@ jobs:
         with:
           node-version: 24
       - run: node docs/assets/kit/render.ts docs/assets --check
-      - name: Petstore example
+      - name: Petstore example, Go
         working-directory: examples/petstore/go
         run: |
           test -z "$(gofmt -l .)"
           go vet ./...
           go test ./...
+      - name: Petstore example, Rust
+        working-directory: examples/petstore/rust
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test

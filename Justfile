@@ -9,12 +9,16 @@ plugin:
     cd protoc-gen-bridge && cargo test
     cd protoc-gen-bridge && kiln plugin test
 
-# Petstore: generate, then gofmt, vet and the cases against a local mock.
+# Petstore: generate, then each language's format check, lints and the
+# shared cases against a local mock. Nothing generated may have changed.
 example:
     ./examples/petstore/generate.sh
     test -z "$(gofmt -l examples/petstore/go)"
     cd examples/petstore/go && go vet ./... && go test ./...
-    git diff --exit-code -- examples/petstore/go
+    cd examples/petstore/rust && cargo fmt --check
+    cd examples/petstore/rust && cargo clippy --all-targets -- -D warnings
+    cd examples/petstore/rust && cargo test
+    git diff --exit-code -- examples/petstore/go examples/petstore/rust
 
 # No file over 200 lines, and every diagram is what its source makes.
 lines:
