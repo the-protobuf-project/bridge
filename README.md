@@ -174,13 +174,12 @@ A name in the file that matches nothing in the protos is an error.
 | `protoc-gen-bridge/templates/` | The layout of the generated files, one template per job |
 | `protoc-gen-bridge/testdata/` | Test cases and their golden output (`kiln plugin test`) |
 | `MODULE.bazel`, `e2e/`, `.bcr/` | The Bazel module `tpp_bridge`, a module that depends on it, and its registry entry |
-| `examples/petstore/` | Petstore end to end, with a test against a local mock |
+| `examples/petstore/`, `examples/github/` | Petstore, and the whole of GitHub's REST API, each with tests against a local mock |
 | `docs/` | The design and the progress |
 | `scripts/check-lines.sh` | Fails when a file passes 200 lines |
 
-`just check` runs what CI runs: format, clippy, unit and golden tests, the
-Petstore example in Go and Rust (generate, format, lints, test), the line
-check and Bazel.
+`just check` runs what CI runs: format, clippy, unit and golden tests, Petstore
+in Go and Rust, the line check and Bazel. `just github` runs the GitHub example.
 
 ## Status
 
@@ -189,7 +188,8 @@ check and Bazel.
 | Go output, and the hook into protoc-gen-service (`Handlers()`) | Works, tested |
 | Rust output (progenitor SDK, prost and tonic types) | Works, tested; no hook into protoc-gen-service yet |
 | Bodies that are not one JSON object; date, uuid, email and byte formats | Reported, not converted |
-| oneOf, allOf, nested resource patterns, OpenAPI 3.1, paging, specs larger than Petstore | Not supported or not tried |
+| GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 522 (Go) and 518 (Rust) methods generated, the rest reported |
+| oneOf, allOf, nested resource patterns, OpenAPI 3.1, paging | Not supported or not tried |
 | Bazel: the plugin and its tests | Works; ready for the BCR, not published; no rule that runs the plugin |
 | Cache, database, events, MCP and Code Mode | Later layers, through protoc-gen-service |
 

@@ -1,6 +1,7 @@
 # Progress
 
-Branch `feat/bridge`, pushed to the private repository. No `main`, no tags.
+Branch `feat/bridge`, pushed to the private repository. `main` exists, at an
+earlier commit of it; the default branch is still `feat/bridge`. No tags.
 
 ## Done
 
@@ -32,6 +33,30 @@ Branch `feat/bridge`, pushed to the private repository. No `main`, no tags.
   `cargo clippy -D warnings`, `cargo test`; a second run that is
   byte-identical; `scripts/check-lines.sh`.
 
+## GitHub's REST API (`examples/github`, `just github`)
+
+- The whole document, 1,307 operations: onramp writes 46 packages and 641
+  proto files; both SDKs, the protos' code and the bridge compile; `go vet`,
+  `gofmt`, `cargo fmt --check` and `cargo clippy -D warnings` pass; a second
+  run is byte-identical. Generated: 522 methods in Go, 518 in Rust. The rest
+  are in the report and answer UNIMPLEMENTED.
+- 19 shared cases pass in both languages, against a local mock.
+- What it changed in the plugin: SDK names follow oapi-codegen's and
+  progenitor's rules exactly ("/" in an operationId, "+1"); a proto field
+  with presence; a property the source marks read-only (a pointer in Go);
+  a value that may be null; a Rust service with many methods, written as
+  parts (one macro a file, the last writes tonic's impl); a long list of
+  Rust files, split over index files.
+- Not kept in git and not in CI: the document and the SDKs are too large.
+- Not generated yet, by count: 327 bodies spread over the request's fields
+  (body `*`); 220 replies that are the whole message; about 100 replies that
+  do not pair; about 20 date-time parameters. A list of values that may each
+  be null is not converted.
+- A Rust message with very many long fields can still pass 200 lines after
+  rustfmt; `just github` fails if one does. None does today.
+- Wrong today: a license's `name` ("MIT License") becomes the resource name,
+  from onramp's protos. The case "a license" records it.
+
 ## Where Rust differs from Go
 
 - One request is not the same. A space in a query value is `%20` from the Go
@@ -42,8 +67,8 @@ Branch `feat/bridge`, pushed to the private repository. No `main`, no tags.
   client instead, and the bridge answers DEADLINE_EXCEEDED.
 - progenitor cannot read the Petstore document as it is: it wants one media
   type for each body and one kind of success, and its enums are closed, so a
-  new word fails a whole reply. `examples/petstore/rust/sdk.jq` keeps JSON,
-  drops the `default` reply and opens the enums of properties.
+  new word fails a whole reply. `scripts/progenitor.jq` prepares the
+  document for it and lists each change.
 - An enum value with no word in the source API: Rust answers
   INVALID_ARGUMENT; Go sends an empty word. Go should do as Rust does.
 - The plugin does not run rustfmt, so the build does, over the bridge's
@@ -62,7 +87,6 @@ Branch `feat/bridge`, pushed to the private repository. No `main`, no tags.
   byte. Such a field is reported and not converted.
 - oneOf, allOf, nested resource patterns (`a/{a}/b/{b}`).
 - OpenAPI 3.1 documents (`type` as a list).
-- A larger spec than Petstore.
 - Bazel: a rule that runs the plugin on a proto_library, and the examples.
 - Publishing to the Bazel Central Registry. What is ready: `.bcr/`,
   `scripts/set-version.sh`, `release_prep.sh` and `release.yaml`, as mcp
@@ -80,9 +104,8 @@ Branch `feat/bridge`, pushed to the private repository. No `main`, no tags.
 ## To decide
 
 1. `src/gonames.rs` has protoc-gen-go's field naming rule (`pet_id` is
-   `PetId`). kiln-abi's `naming::go_name` gives `PetID`, which is not what
-   protoc-gen-go writes. Proposal: add the rule to kiln-abi and delete it
-   here.
+   `PetId`). kiln-abi's `naming::go_name` gives `PetID`. Reported: kiln
+   issue 75.
 2. onramp: a schema with both `name` and `displayName` gives two fields
    with one JSON name, which kiln rejects. To report with a small example.
 3. Other generators' files pass 200 lines (protoc-gen-go, oapi-codegen,
@@ -91,7 +114,8 @@ Branch `feat/bridge`, pushed to the private repository. No `main`, no tags.
 4. The local onramp branch `feat/bridge-map` is not used and can go.
 5. kiln cannot run protoc-gen-tonic as it is: "protoc-gen-tonic inserts into
    petstore/pet/v1/petstore.pet.v1.rs, which kiln does not support". The
-   example passes `tonic.no_include=true`. To report to kiln.
+   examples pass `tonic.no_include=true`. Reported: kiln issue 74. A proto
+   directory that is a symbolic link is kiln issue 76.
 6. Whether the Rust SDK must send `%20` as Go does. progenitor has a hook
    that can rewrite a request, but only through its macro or a build script,
    not through cargo-progenitor.
