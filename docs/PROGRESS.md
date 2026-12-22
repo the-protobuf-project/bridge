@@ -57,8 +57,9 @@ repository. `feat/bridge`, where the work began, is at the same commit. No tags.
   list of values that may each be null is not converted.
 - A Rust message with very many long fields can still pass 200 lines after
   rustfmt; `just github` fails if one does. None does today.
-- Wrong today: a license's `name` ("MIT License") becomes the resource name,
-  from onramp's protos. The case "a license" records it.
+- A property `name` that is not an id is `display_name` in the protos, with
+  no record of its source. The bridge no longer takes it for the id; it
+  leaves both fields empty unless bridge.yaml names them. Reported: onramp issue 14.
 
 ## Where Rust differs from Go
 
