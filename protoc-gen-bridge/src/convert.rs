@@ -1,8 +1,7 @@
 // Copyright 2026 The Protobuf Project authors.
 // SPDX-License-Identifier: Apache-2.0
 
-//! Builds the converter of each message that an operation's body or reply
-//! reaches, by pairing its fields with the properties of its schema.
+//! Builds each message's converter: its fields paired with its schema's properties.
 
 use crate::config::Config;
 use crate::model::{Converter, Home, Kind, Pair, Shape};
@@ -153,6 +152,10 @@ fn own_name(
 ) -> Result<Pair, String> {
     let source = match (cfg.ids.get(&m.node.name), left.len()) {
         (Some(named), _) => named.as_str(),
+        // The protos call a property "name" display_name: it is no id.
+        (None, 1) if left.contains("name") && display(m) => {
+            return Err("the property name is its display name, not an id".into());
+        }
         (None, 1) => left.first().copied().unwrap_or_default(),
         (None, n) => {
             return Err(format!(
@@ -188,7 +191,10 @@ fn own_name(
         required,
         shape: Shape::One,
         kind,
-        presence: false,
         ..Pair::default()
     })
+}
+
+fn display(m: &irv1::Message) -> bool {
+    m.fields.iter().any(|f| f.json_name == "displayName")
 }

@@ -65,14 +65,17 @@ impl Target<'_> {
         };
         if c.from {
             let mut fields = Fields::new();
-            for p in &c.fields {
+            for (i, p) in c.fields.iter().enumerate() {
                 let always = p.required || p.shape != crate::model::Shape::One;
+                // A property that a later field reads as well is copied.
+                let again = c.fields[i + 1..].iter().any(|q| q.source == p.source);
+                let copy = if again { ".clone()" } else { "" };
                 fields.push((
                     rust_ident(&p.field),
                     read(
                         self.types,
                         p,
-                        &format!("v.{}", sdk_field(&p.source)),
+                        &format!("v.{}{copy}", sdk_field(&p.source)),
                         always,
                     )?,
                 ));
@@ -86,7 +89,11 @@ impl Target<'_> {
         }
         if c.to {
             let mut fields = Fields::new();
-            for p in &c.fields {
+            for (i, p) in c.fields.iter().enumerate() {
+                // A property that two fields hold is written from the last.
+                if c.fields[i + 1..].iter().any(|q| q.source == p.source) {
+                    continue;
+                }
                 fields.push((
                     sdk_field(&p.source),
                     write(
