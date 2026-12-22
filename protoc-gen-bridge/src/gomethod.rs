@@ -26,6 +26,10 @@ struct MethodT<'a> {
     call: String,
     post: bool,
     reply: Option<Field>,
+    /// A reply that is the whole message, by field.
+    whole: Vec<Field>,
+    /// A body spread over the request: its type, and each property.
+    spread: Option<(String, Vec<Field>)>,
 }
 
 /// One method. None for a method with no call, which the embedded
@@ -48,6 +52,8 @@ pub fn method(s: &Service, op: &Op, target: &Target) -> Res<Option<Piece>> {
         call: String::new(),
         post: op.verb == "POST",
         reply: None,
+        whole: Vec::new(),
+        spread: None,
     };
     if !op.enabled {
         scope.import("google.golang.org/grpc/codes", "");
@@ -81,6 +87,19 @@ pub fn method(s: &Service, op: &Op, target: &Target) -> Res<Option<Piece>> {
             "return nil, err",
         )?);
         args.push("body".into());
+    }
+    if let Some(s) = &op.spread {
+        let ty = scope.sdk_type(&format!("{}JSONRequestBody", sdk(&op.id)));
+        let fields = s.fields.iter().map(|p| {
+            let dst = format!("body.{}", sdk(&p.source));
+            gofield::to(&mut scope, p, "req", &dst, "return nil, err")
+        });
+        t.spread = Some((ty, fields.collect::<Res<_>>()?));
+        args.push("body".into());
+    }
+    for p in &op.whole {
+        let src = format!("in.{}", sdk(&p.source));
+        t.whole.push(gofield::from(&mut scope, p, "out", &src)?);
     }
     t.call = format!("{}WithResponse({})", sdk(&op.id), args.join(", "));
     if let Some(r) = &op.reply {

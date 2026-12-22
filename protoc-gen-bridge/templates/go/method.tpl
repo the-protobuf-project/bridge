@@ -14,6 +14,11 @@ func (b *{{ service }}Bridge) {{ op.name }}(ctx context.Context, req *{{ input }
 		return nil, err
 	}
 {%- endif %}
+{%- if let Some((ty, list)) = spread %}
+	var body {{ ty }}
+	var err error
+{%- for f in list %}{% call fields::to(f) %}{% endcall %}{% endfor %}
+{%- endif %}
 {%- if let Some(p) = params %}
 	params := &{{ p }}{}
 {%- for f in param_fields %}{% call fields::to(f) %}{% endcall %}{% endfor %}
@@ -27,6 +32,13 @@ func (b *{{ service }}Bridge) {{ op.name }}(ctx context.Context, req *{{ input }
 	}
 	out := &{{ output }}{}
 {%- if let Some(f) = reply %}{% call fields::from(f) %}{% endcall %}{% endif %}
+{%- if !whole.is_empty() %}
+	in := r.JSON{{ op.status }}
+	if in == nil {
+		return out, nil
+	}
+{%- for f in whole %}{% call fields::from(f) %}{% endcall %}{% endfor %}
+{%- endif %}
 	return out, nil
 }
 {% endif -%}

@@ -6,7 +6,7 @@
 use crate::model::{Kind, Op, Pair, Shape};
 use crate::render::Piece;
 use crate::rsexpr::{read, write};
-use crate::rsnames::{pb_path, sdk_field, sdk_scalar};
+use crate::rsnames::{pb_path, sdk_field, sdk_scalar, sdk_type};
 use crate::rsrender::Target;
 use askama::Template;
 use kiln_abi::naming::rust_ident;
@@ -103,10 +103,37 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
             "body".to_owned(),
             write(types, b, &format!("req.{}", rust_ident(&b.field)), true)?,
         ));
-        args.push("&body".to_owned());
+        args.push(body_arg(b.nullable));
+    }
+    if let Some(s) = &op.spread {
+        let name = match s.schema.as_str() {
+            "" => format!("{}Body", sdk_type(&op.id)),
+            schema => sdk_type(schema),
+        };
+        let mut body = format!("{}::types::{name} {{\n", target.sdk);
+        for p in &s.fields {
+            let value = write(
+                types,
+                p,
+                &format!("req.{}", rust_ident(&p.field)),
+                p.required,
+            )?;
+            body += &format!("{}: {value},\n", sdk_field(&p.source));
+        }
+        for p in &s.spare {
+            body += &format!("{}: Default::default(),\n", sdk_field(p));
+        }
+        lets.push(("body".to_owned(), body + "}"));
+        args.push(body_arg(s.nullable));
     }
     let mut out = Vec::new();
     for f in &op.out_fields {
+        if let Some(p) = op.whole.iter().find(|p| &p.field == f) {
+            let always = p.required || p.shape != Shape::One;
+            let src = format!("v.{}", sdk_field(&p.source));
+            out.push((rust_ident(f), read(types, p, &src, always)?));
+            continue;
+        }
         let expr = match op.reply.as_ref().filter(|r| &r.field == f) {
             // A reply that may be null is an Option in the SDK.
             Some(r) => read(types, r, "v", r.shape != Shape::One || !r.nullable)?,
@@ -125,11 +152,16 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
         call: sdk_field(&op.id),
         args: args.join(", "),
         post: op.verb == "POST",
-        reply: op.reply.is_some(),
+        reply: op.reply.is_some() || !op.whole.is_empty(),
         out,
     };
     Ok(Some((
         t.render().map_err(|e| e.to_string())?,
         BTreeSet::new(),
     )))
+}
+
+/// The body as the SDK takes it: an Option when the source lets it be null.
+fn body_arg(nullable: bool) -> String {
+    if nullable { "Some(&body)" } else { "&body" }.to_owned()
 }

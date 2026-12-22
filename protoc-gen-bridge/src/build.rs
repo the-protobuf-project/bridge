@@ -70,15 +70,6 @@ impl Builder<'_, '_> {
         out
     }
 
-    fn roots(&mut self, op: &Op) {
-        if let Some(Kind::Message { name, .. }) = op.body.as_ref().map(|p| &p.kind) {
-            self.to.insert(name.clone());
-        }
-        if let Some(Kind::Message { name, .. }) = op.reply.as_ref().map(|p| &p.kind) {
-            self.from.insert(name.clone());
-        }
-    }
-
     /// Pairs the method with its operation, or says why it cannot be called.
     fn call(&mut self, m: &irv1::Method, op: &mut Op) -> Result<(), String> {
         if m.client_streaming || m.server_streaming {
@@ -153,9 +144,14 @@ impl Builder<'_, '_> {
         }
         op.args
             .sort_by_key(|a| rule.path.find(&format!("{{{}}}", a.field)));
-        op.body = self.body(rule, input, &source, &op.id)?;
+        (op.status, op.reply) = self.reply(rule, output, &source, op)?;
+        match (&source.body, rule.body.as_str()) {
+            (Some(schema), "*") => op.spread = Some(self.spread(input, schema, &op.id, &used)?),
+            _ => op.body = self.body(rule, input, &source, &op.id)?,
+        }
         used.extend(op.body.iter().map(|b| b.field.as_str()));
-        (op.status, op.reply) = self.reply(rule, output, &source, &op.id)?;
+        let spread = op.spread.iter().flat_map(|s| s.fields.iter());
+        used.extend(spread.map(|p| p.field.as_str()));
         op.unsent.extend(
             input
                 .fields

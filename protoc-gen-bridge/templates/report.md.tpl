@@ -14,6 +14,8 @@ What protoc-gen-bridge generated, and what it left out and why.
 {%- endif %}{% endfor %}
 {%- for op in s.ops %}{% if op.unsupported.is_empty() && op.enabled %}{% for u in op.unsent %}
 - {{ op.name }} does not send {{ u }}.
+{%- endfor %}{% for u in op.unread %}
+- {{ op.name }} does not fill field {{ u }}.
 {%- endfor %}{% endif %}{% endfor %}
 {% endfor %}
 A method that is generated and not switched on changes data and is not

@@ -86,7 +86,11 @@ fn prefix(s: &str) -> String {
 pub fn sdk_enum(home: &Home) -> String {
     match home {
         Home::Schema(name) => sdk(name),
-        Home::Property(schema, property) => sdk(schema) + &sdk(property),
+        // A body written in place is the operation's JSONBody type.
+        Home::Property(schema, property) => match schema.strip_suffix("#body") {
+            Some(op) => format!("{}JSONBody{}", sdk(op), sdk(property)),
+            None => sdk(schema) + &sdk(property),
+        },
         Home::Param(op, param) => format!("{}Params{}", sdk(op), sdk(param)),
     }
 }

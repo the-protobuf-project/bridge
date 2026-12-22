@@ -53,6 +53,24 @@ pub struct Op {
     pub all_params: Vec<String>,
     /// Every field of the reply message, by short name.
     pub out_fields: Vec<String>,
+    /// A reply that is the whole reply message: its properties by field.
+    pub whole: Vec<Pair>,
+    /// Fields of the reply message that a whole reply does not fill.
+    pub unread: Vec<String>,
+    /// A body that the request's own fields spread over.
+    pub spread: Option<Spread>,
+}
+
+/// A body written from the request's own fields: the rule's body is "*".
+#[derive(Debug, Default)]
+pub struct Spread {
+    /// The body's schema in components, or "" for one written in place.
+    pub schema: String,
+    pub fields: Vec<Pair>,
+    /// The properties that no field fills; none of them is required.
+    pub spare: Vec<String>,
+    /// Whether the source lets the body be null: an Option in progenitor.
+    pub nullable: bool,
 }
 
 /// A proto field paired with a property, a parameter or a whole body.

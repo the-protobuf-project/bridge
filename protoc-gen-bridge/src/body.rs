@@ -4,7 +4,7 @@
 //! Pairs a method's body and reply with those of its operation.
 
 use crate::build::Builder;
-use crate::model::{Home, Kind, Pair, Shape};
+use crate::model::{Home, Kind, Op, Pair, Shape};
 use crate::pair::short;
 use crate::spec::Operation;
 use kiln_abi::irv1;
@@ -53,8 +53,9 @@ impl Builder<'_, '_> {
         rule: &irv1::HttpRule,
         output: &irv1::Message,
         source: &Operation,
-        id: &str,
+        op: &mut Op,
     ) -> Result<(String, Option<Pair>), String> {
+        let id = &op.id.clone();
         let (status, schema) = source
             .reply
             .as_ref()
@@ -66,9 +67,8 @@ impl Builder<'_, '_> {
         let field = match rule.response_body.as_str() {
             "" if list => output.fields.iter().find(|f| f.cardinality == "repeated"),
             "" => {
-                return Err(
-                    "its reply is the whole message, with no field named for the body".into(),
-                );
+                (op.whole, op.unread) = self.whole(output, schema, id)?;
+                return Ok((status.clone(), None));
             }
             name => output.fields.iter().find(|f| short(&f.node.name) == name),
         };

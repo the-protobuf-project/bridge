@@ -41,6 +41,7 @@ mod schema;
 mod spec;
 #[cfg(test)]
 mod tests;
+mod whole;
 
 use kiln_abi::header;
 use kiln_abi::plugin::Options;
