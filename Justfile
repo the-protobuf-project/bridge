@@ -1,6 +1,6 @@
 # Common tasks. `just check` is what CI runs.
 
-check: plugin example lines
+check: plugin example lines bazel
 
 # The plugin: format, lints, unit tests, golden cases.
 plugin:
@@ -24,6 +24,13 @@ example:
 lines:
     ./scripts/check-lines.sh
     node docs/assets/kit/render.ts docs/assets --check
+
+# The Bazel module tpp_bridge: the plugin and its tests, then e2e, a module
+# that depends on it as a consumer would.
+bazel:
+    bazel build //...
+    bazel test //...
+    cd e2e && bazel build //...
 
 # Redraw the diagrams from their .diagram.ts sources.
 diagrams:

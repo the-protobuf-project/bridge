@@ -54,3 +54,22 @@ jobs:
           cargo fmt --check
           cargo clippy --all-targets -- -D warnings
           cargo test
+
+  bazel:
+    name: Build and test (Bazel)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+      # The runner's Android SDK switches on an extension that breaks
+      # toolchain resolution on Bazel 8 and later; an empty ANDROID_HOME
+      # keeps it off.
+      - run: bazel build //... --repo_env=ANDROID_HOME=
+      - run: bazel test //... --repo_env=ANDROID_HOME=
+      # e2e depends on tpp_bridge as a user's module would.
+      - run: bazel build //... --repo_env=ANDROID_HOME=
+        working-directory: e2e
