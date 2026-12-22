@@ -9,7 +9,7 @@
 #   3. the service layer, with its checks and hooks (protoc-gen-service);
 #   4. the bridge between the SDK and the rest (protoc-gen-bridge), which
 #      also fills the service layer's handlers.
-# For Rust: the SDK (progenitor, from the document as rust/sdk.jq prepares
+# For Rust: the SDK (progenitor, from the document as ../../scripts/progenitor.jq prepares
 # it), the messages and the services (protoc-gen-prost, protoc-gen-tonic),
 # the bridge, and rustfmt over the bridge's files.
 # Needs on PATH: kiln, go, protoc-gen-go, protoc-gen-go-grpc,
@@ -37,7 +37,7 @@ kiln proto \
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-jq -f rust/sdk.jq openapi.json > "$tmp/openapi.json"
+jq -f ../../scripts/progenitor.jq openapi.json > "$tmp/openapi.json"
 cargo progenitor -i "$tmp/openapi.json" -o "$tmp/sdk" -n petstore-sdk -v 0.1.0 \
   --license-name Apache-2.0 > /dev/null
 rm -rf rust/sdk rust/gen
