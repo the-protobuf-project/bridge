@@ -40,10 +40,17 @@ repository. The latest release is `v0.1.1`.
   `gofmt`, `cargo fmt --check` and `cargo clippy -D warnings` pass; a second
   run is byte-identical. Generated: 936 methods in Go, 925 in Rust. The rest
   are in the report and answer UNIMPLEMENTED.
-- 25 shared cases pass in both languages, against a local mock.
+- 28 shared cases pass in both languages, against a local mock.
 - A body that the request's own fields spread over (the rule's body is
   `*`) and a reply that is the whole reply message are generated, from the
   method itself and with no converter. They took 522 methods to 900 in Go.
+- Paging by page number, set once under `paging` in bridge.yaml: page_size
+  goes out as `per_page`, a page token is the page's number, and
+  next_page_token comes from the Link header. 159 of GitHub's list methods
+  page this way. A method that cannot fill next_page_token says so in the
+  report.
+- Go writes the query's parameters in the order progenitor does (by its own
+  name for each), so the two languages send the same request.
 - A page of a list beside its count: the one list of the reply message
   takes the one list of the schema (36 more methods). A property of a whole
   reply that no field holds is named in the report.
@@ -112,7 +119,8 @@ repository. The latest release is `v0.1.1`.
   and both SDKs, which are over a million lines.
 - Release binaries of the plugin (the other plugins use GoReleaser; this one
   is Rust).
-- Paging: page_size and page_token are not sent, and say so in the report.
+- Paging other than by page number (a cursor, an offset): page_size and
+  page_token are not sent, and the report says so for each method.
 - protoc-gen-service's application shell (Go needs `store=true` today),
   and the cache, database, events, MCP and Code Mode layers over it.
   GraphQL sources.

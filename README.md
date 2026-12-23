@@ -155,7 +155,8 @@ The plugin's parameters:
 | `rust_proto` | Rust: the module where prost's packages are mounted. Default `crate`. |
 | `paths`, `module` | Go: as protoc-gen-go. |
 
-An unknown parameter is an error. `bridge.yaml` holds what the protos cannot say:
+An unknown parameter is an error, and so is a name in `bridge.yaml` that fits
+nothing in the protos. The file holds what the protos cannot say:
 
 | Key | Meaning |
 | --- | --- |
@@ -163,8 +164,7 @@ An unknown parameter is an error. `bridge.yaml` holds what the protos cannot say
 | `fields` | A field's source property, where it is not the field's JSON name |
 | `ids` | The property with a resource's id, where more than one could be it |
 | `query` | A request field's parameter, where it is not the field's JSON name |
-
-A name in the file that matches nothing in the protos is an error.
+| `paging` | The parameters for the page's size and number; the next page from the Link header |
 
 ## Repository layout
 
@@ -189,7 +189,8 @@ in Go and Rust, the line check and Bazel. `just github` runs the GitHub example.
 | Rust output (progenitor SDK, prost and tonic types) | Works, tested; no hook into protoc-gen-service yet |
 | Bodies that are not one JSON object; date, uuid, email and byte formats | Reported, not converted |
 | GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 936 (Go) and 925 (Rust) methods generated, the rest reported |
-| oneOf, allOf, nested resource patterns, OpenAPI 3.1, paging | Not supported or not tried |
+| oneOf, allOf, nested resource patterns, OpenAPI 3.1 | Not supported or not tried |
+| Paging by page number | Works, tested; other kinds of paging are reported |
 | Bazel: the plugin and its tests | Works; ready for the BCR, not published; no rule that runs the plugin |
 | Cache, database, events, MCP and Code Mode | Later layers, through protoc-gen-service |
 
