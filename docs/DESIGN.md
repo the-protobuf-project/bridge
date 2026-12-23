@@ -121,6 +121,10 @@ let server = service::petstore::pet::v1::PetServiceServer::new(options, handlers
 
 The closures are written in `pet_service.bridge.handlers.rs`, in parts of
 ten methods for a large service; each part hands the handlers to the next.
+`examples/petstore/rust-service` runs the shared cases through
+protoc-gen-service's servers this way. It is a crate of its own, beside
+`examples/petstore/rust`, because the service layer needs runtime-rs, a
+private repository: `just check` runs it, and CI leaves it out.
 
 The service layer then runs its checks, hooks, error translation and
 registration (gRPC, REST, MCP) around each call to the source API, and its
