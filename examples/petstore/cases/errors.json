@@ -1,5 +1,11 @@
 [
   {
+    "name": "an enum number with no word is refused before any call",
+    "method": "/petstore.pet.v1.PetService/FindPetsStatus",
+    "request": {"status":99},
+    "code": "INVALID_ARGUMENT"
+  },
+  {
     "name": "the source answers 400",
     "method": "/petstore.pet.v1.PetService/FindPetId",
     "request": {"petId":"1"},

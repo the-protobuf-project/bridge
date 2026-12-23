@@ -18,12 +18,6 @@ use std::time::Duration;
 use support::case::{Case, Respond};
 use support::{Answer, Dynamic, Seen};
 
-/// Where the Rust SDK is known not to send what the case records, as (case,
-/// the query it sends). progenitor writes a space in a query as "+", through
-/// reqwest; the Go SDK writes "%20". A server reads both as a space. The test
-/// fails if this stops being what is sent.
-const DIFFERENT: &[(&str, &str)] = &[("a list with a repeated parameter", "tags=a&tags=b+c")];
-
 fn message(d: &MessageDescriptor, json: &Value) -> DynamicMessage {
     DynamicMessage::deserialize(d.clone(), json).expect("the case's JSON fits the message")
 }
@@ -125,12 +119,12 @@ async fn run(pool: &DescriptorPool, c: &Case) -> Result<(), String> {
         (None, []) => {}
         (None, more) => errors.push(format!("made {} HTTP requests, want none", more.len())),
         (Some(want), [g]) => {
-            let query = DIFFERENT
-                .iter()
-                .find(|d| d.0 == c.name)
-                .map_or(want.query.as_str(), |d| d.1);
             if (g.method.as_str(), g.path.as_str(), g.query.as_str())
-                != (want.method.as_str(), want.path.as_str(), query)
+                != (
+                    want.method.as_str(),
+                    want.path.as_str(),
+                    want.query.as_str(),
+                )
             {
                 errors.push(format!(
                     "request {} {} ?{}, want {} {} ?{}",

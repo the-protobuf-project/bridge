@@ -73,7 +73,10 @@ func OrderToSDK(in *storepb.Order) (out sdk.Order, err error) {
 		out.Complete = &v
 	}
 	if in.GetState() != 0 {
-		v := sdk.OrderStatus(OrderStateToSDK(in.GetState()))
+		v, err := bridgex.Word[sdk.OrderStatus](OrderStateToSDK(in.GetState()))
+		if err != nil {
+			return out, err
+		}
 		out.Status = &v
 	}
 	return out, nil

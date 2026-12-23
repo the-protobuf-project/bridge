@@ -50,8 +50,8 @@
   {
     "name": "a list with a repeated parameter",
     "method": "/petstore.pet.v1.PetService/FindPetsTags",
-    "request": {"tags":["a","b c"]},
-    "http": {"method":"GET","path":"/pet/findByTags","query":"tags=a&tags=b%20c"},
+    "request": {"tags":["a","b c*~+/"]},
+    "http": {"method":"GET","path":"/pet/findByTags","query":"tags=a&tags=b+c*%7E%2B%2F"},
     "respond": {"status":200,"body":[{"id":1,"name":"doggie","photoUrls":["a"]},{"id":2,"name":"doggie","photoUrls":["a"],"status":"sold"}]},
     "reply": {"pets":[{"name":"pets/1","displayName":"doggie","photoUrls":["a"]},{"name":"pets/2","displayName":"doggie","photoUrls":["a"],"status":"PET_STATE_SOLD"}]}
   },
