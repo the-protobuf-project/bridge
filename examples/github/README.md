@@ -29,7 +29,7 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | `generate.sh` | Every step, from the document to the code |
 | `bridge.yaml` | The five writes that are switched on |
 | `skip-go.txt`, `skip-rs.txt` | The operations an SDK generator cannot read, and why |
-| `cases/` | 24 cases: the exact HTTP request and the gRPC reply or code |
+| `cases/` | 25 cases: the exact HTTP request and the gRPC reply or code |
 | `go/`, `rust/` | The module and the crate that hold the generated code, and each language's test |
 
 ## Numbers
@@ -37,19 +37,19 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | | Go | Rust |
 | --- | --- | --- |
 | Methods | 1,307 | 1,307 |
-| Generated | 900 | 889 |
-| Reported, answer UNIMPLEMENTED | 407 | 418 |
+| Generated | 936 | 925 |
+| Reported, answer UNIMPLEMENTED | 371 | 382 |
 | Operations the SDK generator cannot read | 3 | 42 |
-| Bridge files, none over 200 lines | 569 | 1,052 |
-| Cases that pass | 24 of 24 | 24 of 24 |
+| Bridge files, none over 200 lines | 583 | 1,070 |
+| Cases that pass | 25 of 25 | 25 of 25 |
 
 `bridge.report.md`, written beside the code, has the reason for every method
 that is not generated. The main ones:
 
 - 165: the reply and the field for it do not pair (a union, a list of
   values that may be null, a list of objects written in place).
-- 93: the reply is a list inside an object, such as `total_count` beside
-  `runners`, and the reply message names its fields otherwise.
+- 57: the reply is the whole message and no field pairs with it, mostly a
+  list beside a count whose items do not pair.
 - 51: a parameter and its field do not pair (mostly a date-time).
 - 49: a body, or a property the body always has, that no field fills.
 - 29: a reply that is a union or may be null as a whole.
@@ -57,7 +57,10 @@ that is not generated. The main ones:
 
 A body that the protos spread over the request's fields (the rule's body is
 `*`) and a reply that is the whole reply message are generated: the cases
-"create a comment" and "the root" show one of each.
+"create a comment" and "the root" show one of each. So is a page of a list
+beside its count (`total_count` beside `runners`): the one list of the reply
+message takes the one list of the schema, and the report names the count as
+a property that is not read. The case "a page of a list" shows it.
 
 ## What the SDK generators need
 

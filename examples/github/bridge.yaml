@@ -11,6 +11,7 @@ writes:
 # became display_name, because name is the resource name in the AIPs.
 fields:
   github.licenses.v1.License.display_name: name
+  github.actions.v1.ActionsHostedRunner.display_name: name
 
 # The property with a resource's id, where the bridge cannot tell.
 ids:
