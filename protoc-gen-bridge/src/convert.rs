@@ -8,6 +8,7 @@ use crate::config::Config;
 use crate::model::{Converter, Home, Kind};
 use crate::ownname::own_name;
 use crate::pair::{Pairer, short};
+use crate::schema::Schema;
 use kiln_abi::irv1;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -65,18 +66,31 @@ fn one(
     m: &irv1::Message,
     schema_name: &str,
 ) -> Converter {
+    let reference = Schema {
+        reference: schema_name.to_owned(),
+        ..Default::default()
+    };
+    let (_, schema) = p.spec.resolve(&reference);
+    let schema = schema.clone();
+    fill(p, cfg, file, m, schema_name, &schema)
+}
+
+/// The converter of the message m and the object schema, which key names:
+/// its name in components, or where it is written in place.
+pub fn fill(
+    p: &mut Pairer,
+    cfg: &Config,
+    file: &str,
+    m: &irv1::Message,
+    schema_name: &str,
+    schema: &Schema,
+) -> Converter {
     let mut c = Converter {
         file: file.to_owned(),
         message: m.node.name.clone(),
         schema: schema_name.to_owned(),
         ..Converter::default()
     };
-    let reference = crate::schema::Schema {
-        reference: schema_name.to_owned(),
-        ..Default::default()
-    };
-    let (_, schema) = p.spec.resolve(&reference);
-    let schema = schema.clone();
     let mut left: BTreeSet<&str> = schema.properties.keys().map(String::as_str).collect();
     let own = |f: &irv1::Field| {
         m.resource.is_some() && short(&f.node.name) == "name" && f.type_ == "string"
@@ -112,7 +126,7 @@ fn one(
         }
     }
     if m.fields.iter().any(own) {
-        match own_name(cfg, m, &schema, &left) {
+        match own_name(cfg, m, schema, &left) {
             Ok(pair) => {
                 left.remove(pair.source.as_str());
                 c.fields.insert(0, pair);

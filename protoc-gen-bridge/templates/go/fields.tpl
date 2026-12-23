@@ -1,20 +1,20 @@
 {%- macro from(f) %}
 {%- match f.layout %}
 {%- when Layout::One %}
-	{{ f.dst }} = {{ f.expr }}
+{{ f.pad }}	{{ f.dst }} = {{ f.expr }}
 {%- when Layout::Optional %}
-	if {{ f.src }} != nil {
-		{{ f.dst }} = {{ f.expr }}
-	}
+{{ f.pad }}	if {{ f.src }} != nil {
+{{ f.pad }}		{{ f.dst }} = {{ f.expr }}
+{{ f.pad }}	}
 {%- when Layout::List %}
-	for _, v := range {{ f.src }} {
-		{{ f.dst }} = append({{ f.dst }}, {{ f.expr }})
-	}
+{{ f.pad }}	for _, v := range {{ f.src }} {
+{{ f.pad }}		{{ f.dst }} = append({{ f.dst }}, {{ f.expr }})
+{{ f.pad }}	}
 {%- when Layout::Map %}
-	{{ f.dst }} = make({{ f.make }}, len({{ f.src }}))
-	for k, v := range {{ f.src }} {
-		{{ f.dst }}[k] = {{ f.expr }}
-	}
+{{ f.pad }}	{{ f.dst }} = make({{ f.make }}, len({{ f.src }}))
+{{ f.pad }}	for k, v := range {{ f.src }} {
+{{ f.pad }}		{{ f.dst }}[k] = {{ f.expr }}
+{{ f.pad }}	}
 {%- endmatch %}
 {%- endmacro %}
 

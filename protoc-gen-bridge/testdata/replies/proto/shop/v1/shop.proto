@@ -1,0 +1,175 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package shop.v1;
+
+import "google/api/annotations.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "example.com/shop/gen/shop/v1;shoppb";
+
+// ShopService has one method for each shape of reply that the bridge reads.
+service ShopService {
+  // One property of the reply, which the rule names as the reply's body.
+  //
+  // Source: GET /limit (getLimit).
+  rpc GetLimit(GetLimitRequest) returns (GetLimitResponse) {
+    option (google.api.http) = {
+      get: "/limit"
+      response_body: "max_days"
+    };
+  }
+
+  // A resource sent whole, which the reply holds by name.
+  //
+  // Source: GET /owner (getOwner).
+  rpc GetOwner(GetOwnerRequest) returns (GetOwnerResponse) {
+    option (google.api.http) = {
+      get: "/owner"
+      response_body: "owner"
+    };
+  }
+
+  // A list of resources sent whole, which the reply holds by name.
+  //
+  // Source: GET /users (listUsers).
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {
+    option (google.api.http) = {get: "/users"};
+  }
+
+  // An object written in place.
+  //
+  // Source: GET /status (getStatus).
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse) {
+    option (google.api.http) = {
+      get: "/status"
+      response_body: "status"
+    };
+  }
+
+  // A list of objects written in place.
+  //
+  // Source: GET /events (listEvents).
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse) {
+    option (google.api.http) = {get: "/events"};
+  }
+
+  // A list with a name in components, of objects written in place.
+  //
+  // Source: GET /stats (listStats).
+  rpc ListStats(ListStatsRequest) returns (ListStatsResponse) {
+    option (google.api.http) = {get: "/stats"};
+  }
+
+  // A list of objects written in place, as one property of the reply.
+  //
+  // Source: GET /errors (getErrors).
+  rpc GetErrors(GetErrorsRequest) returns (GetErrorsResponse) {
+    option (google.api.http) = {
+      get: "/errors"
+      response_body: "errors"
+    };
+  }
+}
+
+// A user of the shop.
+message User {
+  option (google.api.resource) = {
+    type: "shop.example.com/User"
+    pattern: "users/{user}"
+  };
+
+  // The resource name.
+  string name = 1;
+
+  // The login.
+  string login = 2;
+}
+
+// The status of the shop.
+message Status {
+  // Its state.
+  string state = 1;
+
+  // Since when.
+  google.protobuf.Timestamp since_time = 2 [json_name = "since"];
+
+  // Not in the source.
+  string note = 3;
+}
+
+// One event.
+message Event {
+  // Its kind.
+  string kind = 1;
+
+  // How many times.
+  int64 count = 2;
+}
+
+// One stat.
+message Stat {
+  // Its label.
+  string label = 1;
+}
+
+// One error.
+message Error {
+  // The line.
+  int32 line = 1;
+
+  // The message.
+  string message = 2;
+}
+
+message GetLimitRequest {}
+
+message GetLimitResponse {
+  // The limit, in days.
+  int32 max_days = 1 [json_name = "max_days"];
+}
+
+message GetOwnerRequest {}
+
+message GetOwnerResponse {
+  // The owner, by resource name.
+  string owner = 1 [(google.api.resource_reference).type = "shop.example.com/User"];
+}
+
+message ListUsersRequest {}
+
+message ListUsersResponse {
+  // The users, by resource name.
+  repeated string users = 1 [(google.api.resource_reference).type = "shop.example.com/User"];
+}
+
+message GetStatusRequest {}
+
+message GetStatusResponse {
+  // The status.
+  Status status = 1;
+}
+
+message ListEventsRequest {}
+
+message ListEventsResponse {
+  // The events.
+  repeated Event events = 1;
+}
+
+message ListStatsRequest {}
+
+message ListStatsResponse {
+  // The stats.
+  repeated Stat stats = 1;
+}
+
+message GetErrorsRequest {}
+
+message GetErrorsResponse {
+  // The errors.
+  repeated Error errors = 1;
+}

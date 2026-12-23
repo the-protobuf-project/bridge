@@ -59,6 +59,14 @@ pub struct Op {
     pub unread: Vec<String>,
     /// The properties of such a reply that no field holds.
     pub dropped: Vec<String>,
+    /// A reply field whose message pairs with an object written in place:
+    /// the pairs of its fields, which the method reads itself.
+    pub inline: Option<Converter>,
+    /// The name in components of a reply that is a list of such objects.
+    pub list: String,
+    /// A reply field that names resources the source sends whole: the one
+    /// property read from each, and what each is.
+    pub named: Option<(String, String)>,
     /// The parameter whose value in the Link header is next_page_token.
     pub next: Option<String>,
     /// A body that the request's own fields spread over.
@@ -126,6 +134,9 @@ pub enum Kind {
         prefix: String,
         source: String,
         format: String,
+        /// The property of an object that holds the id, where the source
+        /// sends the whole resource; empty when the value is the id itself.
+        property: String,
     },
     #[default]
     Unsupported,

@@ -6,6 +6,7 @@
 use crate::build::Builder;
 use crate::model::{Home, Kind, Op, Pair, Shape};
 use crate::pair::short;
+use crate::schema::Schema;
 use crate::spec::Operation;
 use kiln_abi::irv1;
 
@@ -81,11 +82,35 @@ impl Builder<'_, '_> {
             Home::Param(id.to_owned(), "reply".into()),
         );
         if pair.kind == Kind::Unsupported {
+            if let Some(named) = self.named(field, schema, op) {
+                return Ok((status.clone(), Some(named?)));
+            }
+            if let Some(inline) = self.inline(field, schema, op) {
+                return Ok((status.clone(), Some(inline?)));
+            }
+            // onramp names one property of the reply as the body; the reply
+            // is then the whole message, and the field one of its parts.
+            if !list && self.holds(field, schema) {
+                if self.whole(output, schema, op).is_ok() {
+                    return Ok((status.clone(), None));
+                }
+                if let Some(Ok(inline)) = self.within(field, schema, op) {
+                    return Ok((status.clone(), Some(inline)));
+                }
+            }
             return Err(format!(
                 "its reply and the field {} do not pair",
                 pair.field
             ));
         }
         Ok((status.clone(), Some(pair)))
+    }
+
+    /// Whether the field is one property of the object schema.
+    fn holds(&self, field: &irv1::Field, schema: &Schema) -> bool {
+        let source = self.cfg.fields.get(&field.node.name);
+        let source = source.unwrap_or(&field.json_name);
+        let (_, s) = self.pairer.spec.resolve(schema);
+        s.properties.contains_key(source)
     }
 }

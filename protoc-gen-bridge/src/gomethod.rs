@@ -6,7 +6,7 @@
 use crate::goexpr::{Scope, Target};
 use crate::gofield::{self, Field, Layout};
 use crate::gonames::{pb, sdk};
-use crate::model::{Kind, Op, Service};
+use crate::model::{Converter, Kind, Op, Pair, Service, Shape};
 use crate::pair::short;
 use crate::render::{Piece, done};
 use crate::rsnames::sdk_field;
@@ -35,6 +35,18 @@ struct MethodT<'a> {
     declare: bool,
     /// Path values whose conversion can fail: the name, and the expression.
     checked: Vec<(String, String)>,
+    /// A reply field whose message the method reads itself.
+    inline: Option<Inline>,
+}
+
+/// A reply field whose message pairs with an object written in place: the
+/// block that reads the object, the message's type, its fields, and the
+/// statement that stores it.
+struct Inline {
+    head: String,
+    ty: String,
+    fields: Vec<Field>,
+    set: String,
 }
 
 /// One method. None for a method with no call, which the embedded
@@ -61,6 +73,7 @@ pub fn method(s: &Service, op: &Op, target: &Target) -> Res<Option<Piece>> {
         spread: None,
         declare: false,
         checked: Vec::new(),
+        inline: None,
     };
     if !op.enabled {
         scope.import("google.golang.org/grpc/codes", "");
@@ -130,12 +143,49 @@ pub fn method(s: &Service, op: &Op, target: &Target) -> Res<Option<Piece>> {
         t.body.is_none() && (t.spread.is_some() || t.param_fields.iter().any(|f| f.fallible));
     t.call = format!("{}WithResponse({})", sdk(&op.id), args.join(", "));
     if let Some(r) = &op.reply {
-        t.reply = Some(gofield::from(
-            &mut scope,
-            r,
-            "out",
-            &format!("r.JSON{}", op.status),
-        )?);
+        let src = format!("r.JSON{}", op.status);
+        match &op.inline {
+            Some(c) => t.inline = Some(inline(&mut scope, r, c, &src)?),
+            None => t.reply = Some(gofield::from(&mut scope, r, "out", &src)?),
+        }
     }
     done(t, scope).map(Some)
+}
+
+/// Reads the object or the list of objects at src into the reply field of r,
+/// by the pairs of c.
+fn inline(scope: &mut Scope, r: &Pair, c: &Converter, src: &str) -> Res<Inline> {
+    let Kind::Message { name, .. } = &r.kind else {
+        return Err(format!("the reply field {} is not a message", r.field));
+    };
+    let dst = format!("out.{}", pb(&r.field));
+    let deref = scope.helper("Deref");
+    // The list is the reply, or one property of it that may be absent.
+    let list = match r.source.as_str() {
+        "" => format!("{deref}({src})"),
+        p if r.required => format!("{deref}({src}).{}", sdk(p)),
+        p => format!("{deref}({deref}({src}).{})", sdk(p)),
+    };
+    let (head, set) = match r.shape {
+        Shape::List => (
+            format!("for _, in := range {list} {{"),
+            format!("{dst} = append({dst}, o)"),
+        ),
+        _ => (
+            format!("if in := {src}; in != nil {{"),
+            format!("{dst} = o"),
+        ),
+    };
+    let mut fields = Vec::new();
+    for p in &c.fields {
+        let mut f = gofield::from(scope, p, "o", &format!("in.{}", sdk(&p.source)))?;
+        f.pad = "\t";
+        fields.push(f);
+    }
+    Ok(Inline {
+        head,
+        ty: scope.pb(name)?,
+        fields,
+        set,
+    })
 }

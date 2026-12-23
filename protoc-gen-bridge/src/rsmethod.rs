@@ -6,6 +6,7 @@
 use crate::model::{Kind, Op, Pair, Shape};
 use crate::render::Piece;
 use crate::rsexpr::{read, write};
+use crate::rsinline::inline;
 use crate::rsnames::{pb_path, sdk_field, sdk_scalar, sdk_type};
 use crate::rsrender::Target;
 use askama::Template;
@@ -140,6 +141,10 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
             continue;
         }
         let expr = match op.reply.as_ref().filter(|r| &r.field == f) {
+            Some(r) if op.inline.is_some() => {
+                let c = op.inline.as_ref().ok_or("no inline reply")?;
+                inline(types, target.proto, op, r, c)?
+            }
             // A reply that may be null is an Option in the SDK.
             Some(r) => read(types, r, "v", r.shape != Shape::One || !r.nullable)?,
             None => "Default::default()".to_owned(),

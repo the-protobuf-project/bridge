@@ -40,6 +40,13 @@ func (b *{{ service }}Bridge) {{ op.name }}(ctx context.Context, req *{{ input }
 	}
 	out := &{{ output }}{}
 {%- if let Some(f) = reply %}{% call fields::from(f) %}{% endcall %}{% endif %}
+{%- if let Some(i) = inline %}
+	{{ i.head }}
+		o := &{{ i.ty }}{}
+{%- for f in i.fields %}{% call fields::from(f) %}{% endcall %}{% endfor %}
+		{{ i.set }}
+	}
+{%- endif %}
 {%- if !whole.is_empty() %}
 	in := r.JSON{{ op.status }}
 	if in == nil {

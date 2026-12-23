@@ -36,6 +36,8 @@ pub struct Field {
     pub amp: &'static str,
     /// The statement that gives up, such as "return nil, err".
     pub fail: &'static str,
+    /// Reading from the SDK: the indent of each line past the first tab.
+    pub pad: &'static str,
 }
 
 /// Reads the SDK expression src (a pointer unless the pair is required)
@@ -54,6 +56,7 @@ pub fn from(scope: &mut Scope, p: &Pair, out: &str, src: &str) -> Result<Field, 
         open: String::new(),
         amp: "",
         fail: "",
+        pad: "",
     };
     // A proto field that tells unset from zero is a pointer in Go, unless
     // it is a message, which is one already.
@@ -106,6 +109,7 @@ pub fn to(
         open: "{".into(),
         amp: "",
         fail,
+        pad: "",
     };
     match (p.shape, p.required && !p.guarded) {
         (Shape::One, required) => {

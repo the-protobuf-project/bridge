@@ -12,7 +12,7 @@ use crate::spec::Spec;
 use kiln_abi::irv1;
 
 /// String formats that an SDK gives a type of its own; not converted yet.
-const SPECIAL: &[&str] = &["date", "date-time", "uuid", "email", "byte", "binary"];
+pub const SPECIAL: &[&str] = &["date", "date-time", "uuid", "email", "byte", "binary"];
 
 pub struct Pairer<'a> {
     pub spec: &'a Spec,
@@ -124,6 +124,7 @@ impl Pairer<'_> {
                 prefix,
                 source: s.kind.clone(),
                 format: s.format.clone(),
+                property: String::new(),
             },
             _ => Kind::Unsupported,
         }

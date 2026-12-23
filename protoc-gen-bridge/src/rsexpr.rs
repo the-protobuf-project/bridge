@@ -6,7 +6,7 @@
 
 use crate::gotype::GoTypes;
 use crate::model::{Kind, Pair, Shape};
-use crate::rsnames::{conv, is_set, pb_scalar, sdk_scalar};
+use crate::rsnames::{conv, is_set, pb_scalar, sdk_field, sdk_scalar};
 
 type Res<T> = Result<T, String>;
 
@@ -59,6 +59,12 @@ pub fn from(types: &GoTypes, kind: &Kind) -> Res<Conv> {
         }
         Kind::Message { name, .. } => Conv::Call(format!("{}_from_sdk", conv(types, name)?)),
         Kind::Timestamp => Conv::Call("bridgex::timestamp".into()),
+        Kind::Id {
+            prefix, property, ..
+        } if !property.is_empty() => Conv::Body(format!(
+            "bridgex::name({prefix:?}, x.{})",
+            sdk_field(property)
+        )),
         Kind::Id { prefix, .. } => Conv::Body(format!("bridgex::name({prefix:?}, x)")),
         Kind::Unsupported => return Err("a value that does not pair reached the renderer".into()),
     })
@@ -82,6 +88,9 @@ pub fn to(types: &GoTypes, kind: &Kind) -> Res<(Conv, bool)> {
         ),
         Kind::Message { name, .. } => (Conv::Call(format!("{}_to_sdk", conv(types, name)?)), true),
         Kind::Timestamp => (Conv::Call("bridgex::datetime".into()), true),
+        Kind::Id { property, .. } if !property.is_empty() => {
+            return Err("a name made from a whole resource is never written".into());
+        }
         Kind::Id { prefix, source, .. } if source == "integer" && prefix.is_empty() => {
             (Conv::Body("bridgex::page(&x)".into()), true)
         }

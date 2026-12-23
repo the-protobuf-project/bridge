@@ -122,8 +122,11 @@ impl Builder<'_, '_> {
                 self.to.insert(name.clone());
             }
         }
-        for p in op.reply.iter().chain(op.whole.iter()) {
-            if let Kind::Message { name, .. } = &p.kind {
+        let inline = op.inline.iter().flat_map(|c| c.fields.iter());
+        for p in op.reply.iter().chain(op.whole.iter()).chain(inline) {
+            if let Kind::Message { name, schema } = &p.kind
+                && !schema.is_empty()
+            {
                 self.from.insert(name.clone());
             }
         }

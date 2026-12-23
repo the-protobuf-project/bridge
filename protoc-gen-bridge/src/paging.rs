@@ -35,6 +35,7 @@ impl Builder<'_, '_> {
                 prefix: String::new(),
                 source: p.schema.kind.clone(),
                 format: p.schema.format.clone(),
+                property: String::new(),
             },
             ..Pair::default()
         })

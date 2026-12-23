@@ -129,6 +129,13 @@ impl<'a> Scope<'a> {
                 self.import("google.golang.org/protobuf/types/known/timestamppb", "");
                 format!("timestamppb.New({x})")
             }
+            Kind::Id {
+                prefix, property, ..
+            } if !property.is_empty() => {
+                self.import("fmt", "");
+                let of = ptr.unwrap_or(x);
+                format!("fmt.Sprint({prefix:?}, {of}.{})", sdk(property))
+            }
             Kind::Id { prefix, .. } => {
                 self.import("fmt", "");
                 format!("{prefix:?} + fmt.Sprint({x})")
@@ -160,10 +167,14 @@ impl<'a> Scope<'a> {
             }
             Kind::Message { name, .. } => (format!("{}ToSDK({x})", self.conv(name)?), true),
             Kind::Timestamp => (format!("{x}.AsTime()"), false),
+            Kind::Id { property, .. } if !property.is_empty() => {
+                return Err("a name made from a whole resource is never written".into());
+            }
             Kind::Id {
                 prefix,
                 source,
                 format,
+                ..
             } if source == "integer" => {
                 let ty = sdk_scalar(source, format);
                 let call = match prefix.as_str() {

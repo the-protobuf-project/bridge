@@ -1,0 +1,1 @@
+lang=go,spec=testdata/replies/openapi.json,sdk=example.com/shop/sdk

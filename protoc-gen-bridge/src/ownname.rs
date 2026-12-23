@@ -51,6 +51,7 @@ pub fn own_name(
         prefix,
         source: property.kind.clone(),
         format: property.format.clone(),
+        property: String::new(),
     };
     let required = schema.required.iter().any(|r| r == source);
     Ok(Pair {
