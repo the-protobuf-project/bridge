@@ -77,7 +77,10 @@ func PetToSDK(in *petpb.Pet) (out sdk.Pet, err error) {
 		out.Tags = &list
 	}
 	if in.GetState() != 0 {
-		v := sdk.PetStatus(PetStateToSDK(in.GetState()))
+		v, err := bridgex.Word[sdk.PetStatus](PetStateToSDK(in.GetState()))
+		if err != nil {
+			return out, err
+		}
 		out.Status = &v
 	}
 	return out, nil

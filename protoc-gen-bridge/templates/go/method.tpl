@@ -8,6 +8,15 @@ func (b *{{ service }}Bridge) {{ op.name }}(context.Context, *{{ input }}) (*{{ 
 {% else %}
 // {{ op.name }} calls {{ op.id }} ({{ op.verb }} {{ op.path }}) of the source API.
 func (b *{{ service }}Bridge) {{ op.name }}(ctx context.Context, req *{{ input }}) (*{{ output }}, error) {
+{%- if declare %}
+	var err error
+{%- endif %}
+{%- for (name, expr) in checked %}
+	{{ name }}, err := {{ expr }}
+	if err != nil {
+		return nil, err
+	}
+{%- endfor %}
 {%- if let Some(f) = body %}
 	body, err := {{ f.expr }}
 	if err != nil {
@@ -16,7 +25,6 @@ func (b *{{ service }}Bridge) {{ op.name }}(ctx context.Context, req *{{ input }
 {%- endif %}
 {%- if let Some((ty, list)) = spread %}
 	var body {{ ty }}
-	var err error
 {%- for f in list %}{% call fields::to(f) %}{% endcall %}{% endfor %}
 {%- endif %}
 {%- if let Some(p) = params %}

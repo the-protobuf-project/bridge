@@ -30,6 +30,10 @@ struct MethodT<'a> {
     whole: Vec<Field>,
     /// A body spread over the request: its type, and each property.
     spread: Option<(String, Vec<Field>)>,
+    /// Whether err is needed before the call declares it.
+    declare: bool,
+    /// Path values whose conversion can fail: the name, and the expression.
+    checked: Vec<(String, String)>,
 }
 
 /// One method. None for a method with no call, which the embedded
@@ -54,6 +58,8 @@ pub fn method(s: &Service, op: &Op, target: &Target) -> Res<Option<Piece>> {
         reply: None,
         whole: Vec::new(),
         spread: None,
+        declare: false,
+        checked: Vec::new(),
     };
     if !op.enabled {
         scope.import("google.golang.org/grpc/codes", "");
@@ -62,8 +68,14 @@ pub fn method(s: &Service, op: &Op, target: &Target) -> Res<Option<Piece>> {
     }
     scope.helper("");
     let mut args = vec!["ctx".to_owned()];
-    for a in &op.args {
-        args.push(scope.to(&a.kind, &format!("req.Get{}()", pb(&a.field)))?.0);
+    for (i, a) in op.args.iter().enumerate() {
+        let (expr, fallible) = scope.to(&a.kind, &format!("req.Get{}()", pb(&a.field)))?;
+        if fallible {
+            t.checked.push((format!("arg{i}"), expr));
+            args.push(format!("arg{i}"));
+        } else {
+            args.push(expr);
+        }
     }
     if op.has_params {
         t.params = Some(scope.sdk_type(&format!("{}Params", sdk(&op.id))));
@@ -101,6 +113,11 @@ pub fn method(s: &Service, op: &Op, target: &Target) -> Res<Option<Piece>> {
         let src = format!("in.{}", sdk(&p.source));
         t.whole.push(gofield::from(&mut scope, p, "out", &src)?);
     }
+    if op.has_params {
+        args.push(scope.helper("Query"));
+    }
+    t.declare =
+        t.body.is_none() && (t.spread.is_some() || t.param_fields.iter().any(|f| f.fallible));
     t.call = format!("{}WithResponse({})", sdk(&op.id), args.join(", "));
     if let Some(r) = &op.reply {
         t.reply = Some(gofield::from(

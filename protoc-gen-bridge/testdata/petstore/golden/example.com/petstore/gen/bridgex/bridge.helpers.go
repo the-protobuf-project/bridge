@@ -32,6 +32,22 @@ func Ptr[T any](v T) *T {
 	return &v
 }
 
+// Word is a word of the source API as the SDK's type for it. The empty word
+// is what a value with no word converts to.
+func Word[T ~string](s string) (T, error) {
+	if s == "" {
+		return "", status.Error(codes.InvalidArgument, "an enum value has no word in the source API")
+	}
+	return T(s), nil
+}
+
+// Query writes the query as a form does ("+" for a space), which is what the
+// Rust SDK sends, so that both languages send the same request.
+func Query(_ context.Context, r *http.Request) error {
+	r.URL.RawQuery = strings.NewReplacer("%20", "+", "%2A", "*", "~", "%7E").Replace(r.URL.RawQuery)
+	return nil
+}
+
 // ID is the number at the end of a resource name: 10 of "pets/10".
 func ID[T ~int | ~int32 | ~int64](prefix, name string) (T, error) {
 	n, err := strconv.ParseInt(strings.TrimPrefix(name, prefix), 10, 64)

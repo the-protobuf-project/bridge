@@ -151,10 +151,13 @@ impl<'a> Scope<'a> {
             Kind::Scalar { source, format, .. } => {
                 (format!("{}({x})", sdk_scalar(source, format)), false)
             }
-            Kind::Enum { name, .. } => (
-                format!("{}({}ToSDK({x}))", self.sdk_kind(kind), self.conv(name)?),
-                false,
-            ),
+            Kind::Enum { name, .. } => {
+                let (word, ty) = (self.helper("Word"), self.sdk_kind(kind));
+                (
+                    format!("{word}[{ty}]({}ToSDK({x}))", self.conv(name)?),
+                    true,
+                )
+            }
             Kind::Message { name, .. } => (format!("{}ToSDK({x})", self.conv(name)?), true),
             Kind::Timestamp => (format!("{x}.AsTime()"), false),
             Kind::Id {
