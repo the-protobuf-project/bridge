@@ -12,6 +12,9 @@ prost = "0.14"
 prost-types = "0.14"
 tonic = "0.14"
 tonic-prost = "0.14"
+# servicex, which protoc-gen-service's Rust output builds on (its crate is
+# named grpc), at runtime-rs main; Cargo.lock records the commit.
+tpp-grpc = { git = "https://github.com/the-protobuf-project/runtime-rs", branch = "main", default-features = false }
 
 [dev-dependencies]
 axum = "0.8"

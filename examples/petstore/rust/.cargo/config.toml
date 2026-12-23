@@ -1,0 +1,4 @@
+# runtime-rs, whose servicex protoc-gen-service's Rust output builds on, is a
+# private repository: git fetches it with the credentials it has.
+[net]
+git-fetch-with-cli = true

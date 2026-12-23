@@ -5,6 +5,7 @@
 //! messages known only by their descriptors.
 
 pub mod case;
+pub mod run;
 
 use axum::body::Bytes;
 use axum::extract::State;

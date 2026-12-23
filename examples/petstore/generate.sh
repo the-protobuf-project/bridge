@@ -11,7 +11,8 @@
 #      also fills the service layer's handlers.
 # For Rust: the SDK (progenitor, from the document as ../../scripts/progenitor.jq prepares
 # it), the messages and the services (protoc-gen-prost, protoc-gen-tonic),
-# the bridge, and rustfmt over the bridge's files.
+# the service layer (protoc-gen-service), the bridge, which also fills the
+# service layer's handlers, and rustfmt over the bridge's files.
 # Needs on PATH: kiln, go, protoc-gen-go, protoc-gen-go-grpc,
 # protoc-gen-service; jq, cargo-progenitor 0.14.0, protoc-gen-prost 0.5.0,
 # protoc-gen-tonic 0.5.0 and rustfmt.
@@ -46,8 +47,10 @@ cp "$tmp/sdk/Cargo.toml" rust/sdk/Cargo.toml
 cp "$tmp/sdk/src/lib.rs" rust/sdk/src/lib.rs
 kiln proto \
   --emit=prost=rust/gen --emit=tonic=rust/gen --emit=bridge=rust/gen \
-  --emit=descriptors=rust/gen/petstore.binpb \
+  --emit=service=rust/gen/service --emit=descriptors=rust/gen/petstore.binpb \
   -C tonic.no_include=true \
-  -C bridge.lang=rust -C bridge.spec=openapi.json -C bridge.sdk=petstore_sdk \
+  -C service.lang=rust -C service.rust_proto_module=crate \
+  -C service.rust_service_module=crate::service \
+  -C bridge.lang=rust -C bridge.rust_service=crate::service -C bridge.spec=openapi.json -C bridge.sdk=petstore_sdk \
   -C bridge.config=bridge.yaml
 find rust/gen -name 'bridge*.rs' -o -name '*.bridge.*.rs' | sort | xargs rustfmt --edition 2024
