@@ -45,6 +45,34 @@ pub fn name(prefix: &str, id: impl std::fmt::Display) -> String {
     format!("{prefix}{id}")
 }
 
+/// The page's number in a page token, which is the number alone.
+pub fn page<T: std::str::FromStr>(token: &str) -> Result<T, Status> {
+    let bad = || format!("the page token {token:?} is not one that this method gave");
+    token.parse().map_err(|_| Status::invalid_argument(bad()))
+}
+
+/// The token of the next page: the value of param in the link that a Link
+/// header marks rel="next", or "" when there is none.
+pub fn next_page(link: &str, param: &str) -> String {
+    for part in link.split(',') {
+        let (target, rel) = part.split_once(';').unwrap_or((part, ""));
+        if !rel.contains("rel=\"next\"") {
+            continue;
+        }
+        let query = target
+            .trim()
+            .trim_matches(['<', '>'])
+            .split_once('?')
+            .map_or("", |q| q.1);
+        let found = query
+            .split('&')
+            .filter_map(|kv| kv.split_once('='))
+            .find(|kv| kv.0 == param);
+        return found.map(|kv| kv.1.to_owned()).unwrap_or_default();
+    }
+    String::new()
+}
+
 /// The number at the end of a resource name: 10 of "pets/10".
 pub fn id<T: std::str::FromStr>(prefix: &str, name: &str) -> Result<T, Status> {
     name.strip_prefix(prefix)

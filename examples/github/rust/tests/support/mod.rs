@@ -31,6 +31,7 @@ pub struct Seen {
 pub struct Answer {
     pub status: u16,
     pub body: String,
+    pub link: String,
     pub delay: Duration,
     pub seen: Arc<Mutex<Vec<Seen>>>,
 }
@@ -50,6 +51,9 @@ async fn answer(
     tokio::time::sleep(a.delay).await;
     let mut headers = HeaderMap::new();
     headers.insert(header::CONTENT_TYPE, "application/json".parse().unwrap());
+    if !a.link.is_empty() {
+        headers.insert(header::LINK, a.link.parse().unwrap());
+    }
     (StatusCode::from_u16(a.status).unwrap(), headers, a.body)
 }
 

@@ -18,8 +18,10 @@ What protoc-gen-bridge generated, and what it left out and why.
 - UploadFile is not generated and returns UNIMPLEMENTED: its body is not JSON.
 - FindPetsStatus does not send field page_size.
 - FindPetsStatus does not send field page_token.
+- FindPetsStatus does not fill field next_page_token.
 - FindPetsTags does not send field page_size.
 - FindPetsTags does not send field page_token.
+- FindPetsTags does not fill field next_page_token.
 - RemovePet does not send parameter api_key.
 
 ## petstore.store.v1.StoreService

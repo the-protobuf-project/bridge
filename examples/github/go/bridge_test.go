@@ -43,6 +43,7 @@ type testCase struct {
 		Status  int
 		Body    any
 		Raw     string
+		Link    string
 		DelayMS int `json:"delay_ms"`
 	}
 	Reply json.RawMessage
@@ -82,6 +83,9 @@ func run(t *testing.T, c testCase) {
 		got = append(got, seen{r.Method, r.URL.Path, r.URL.RawQuery, body})
 		time.Sleep(time.Duration(c.Respond.DelayMS) * time.Millisecond)
 		w.Header().Set("Content-Type", "application/json")
+		if c.Respond.Link != "" {
+			w.Header().Set("Link", c.Respond.Link)
+		}
 		w.WriteHeader(c.Respond.Status)
 		switch {
 		case c.Respond.Raw != "":

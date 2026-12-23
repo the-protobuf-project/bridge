@@ -35,7 +35,7 @@ func (b *UserServiceBridge) LoginUser(ctx context.Context, req *userpb.LoginUser
 		v := req.GetPassword()
 		params.Password = &v
 	}
-	r, err := b.sdk.LoginUserWithResponse(ctx, params, bridgex.Query)
+	r, err := b.sdk.LoginUserWithResponse(ctx, params, bridgex.Query("password", "username"))
 	if err != nil {
 		return nil, bridgex.CallError(err)
 	}

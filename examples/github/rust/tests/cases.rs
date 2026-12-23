@@ -44,6 +44,7 @@ async fn run(pool: &DescriptorPool, c: &Case) -> Result<(), String> {
     let source = support::mock(Answer {
         status,
         body,
+        link: r.map(|r| r.link.clone()).unwrap_or_default(),
         delay,
         seen: seen.clone(),
     })

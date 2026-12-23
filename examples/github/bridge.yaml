@@ -16,3 +16,10 @@ fields:
 # The property with a resource's id, where the bridge cannot tell.
 ids:
   github.licenses.v1.License: key
+
+# The source pages by number: page_size goes out as per_page, a page token is
+# the page's number, and the next one is in the Link header.
+paging:
+  size: per_page
+  page: page
+  next: link

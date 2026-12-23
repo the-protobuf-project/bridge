@@ -37,5 +37,7 @@ pub struct Respond {
     #[serde(default)]
     pub raw: String,
     #[serde(default)]
+    pub link: String,
+    #[serde(default)]
     pub delay_ms: u64,
 }
