@@ -27,6 +27,7 @@ mod gopath;
 mod gotype;
 mod model;
 mod names;
+mod ownname;
 mod pack;
 mod pair;
 mod params;
