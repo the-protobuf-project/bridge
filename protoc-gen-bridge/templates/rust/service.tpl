@@ -16,6 +16,15 @@ impl {{ name }}Bridge {
     pub fn new(client: {{ sdk }}::Client) -> Self {
         Self { client }
     }
+{%- if !handlers.is_empty() %}
+
+    /// Returns protoc-gen-service's {{ name }}Handlers filled with the
+    /// bridge's methods, for its {{ name }}Server, which runs its checks and
+    /// hooks around each call.
+    pub fn handlers(&self) -> {{ handlers }} {
+        {{ fill }}
+    }
+{%- endif %}
 }
 {% if first.is_empty() %}
 #[tonic::async_trait]

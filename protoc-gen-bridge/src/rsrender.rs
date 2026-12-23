@@ -22,6 +22,9 @@ pub struct Target<'a> {
     /// The SDK's crate, and the module where prost's packages are mounted.
     pub sdk: &'a str,
     pub proto: &'a str,
+    /// The module of protoc-gen-service's output, when the bridge fills its
+    /// handlers; "" for none.
+    pub service: &'a str,
 }
 
 #[derive(Template)]

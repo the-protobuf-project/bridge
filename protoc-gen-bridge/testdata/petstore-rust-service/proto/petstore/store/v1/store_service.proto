@@ -1,0 +1,67 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package petstore.store.v1;
+
+import "google/api/annotations.proto";
+import "petstore/store/v1/store_messages.proto";
+
+option go_package = "example.com/petstore/gen/store/v1;storepb";
+option java_multiple_files = true;
+option java_outer_classname = "StoreServiceProto";
+option java_package = "com.petstore.store.v1";
+
+// StoreService serves the store operations of the source API, one RPC per operation.
+//
+// Access to Petstore orders
+service StoreService {
+  // Returns pet inventories by status.
+  //
+  // Returns a map of status codes to quantities.
+  //
+  // Source: GET /store/inventory (getInventory).
+  rpc FindInventory(FindInventoryRequest) returns (FindInventoryResponse) {
+    option (google.api.http) = {
+      get: "/store/inventory"
+      response_body: "result"
+    };
+  }
+
+  // Place an order for a pet.
+  //
+  // Place a new order in the store.
+  //
+  // Source: POST /store/order (placeOrder).
+  rpc PlaceOrder(PlaceOrderRequest) returns (PlaceOrderResponse) {
+    option (google.api.http) = {
+      post: "/store/order"
+      body: "order"
+      response_body: "order"
+    };
+  }
+
+  // Find purchase order by ID.
+  //
+  // For valid response try integer IDs with value 10. Other values will generate
+  // exceptions.
+  //
+  // Source: GET /store/order/{orderId} (getOrderById).
+  rpc FindOrderId(FindOrderIdRequest) returns (FindOrderIdResponse) {
+    option (google.api.http) = {
+      get: "/store/order/{order_id}"
+      response_body: "order"
+    };
+  }
+
+  // Delete purchase order by identifier.
+  //
+  // For valid response try integer IDs with value < 1000. Anything above 1000 or
+  // non-integers will generate API errors.
+  //
+  // Source: DELETE /store/order/{orderId} (deleteOrder).
+  rpc RemoveOrder(RemoveOrderRequest) returns (RemoveOrderResponse) {
+    option (google.api.http) = {delete: "/store/order/{order_id}"};
+  }
+}

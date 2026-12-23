@@ -1,0 +1,107 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package petstore.pet.v1;
+
+import "google/api/annotations.proto";
+import "petstore/pet/v1/pet_messages.proto";
+
+option go_package = "example.com/petstore/gen/pet/v1;petpb";
+option java_multiple_files = true;
+option java_outer_classname = "PetServiceProto";
+option java_package = "com.petstore.pet.v1";
+
+// PetService serves the pet operations of the source API, one RPC per operation.
+//
+// Everything about your Pets
+service PetService {
+  // Update an existing pet.
+  //
+  // Update an existing pet by Id.
+  //
+  // Source: PUT /pet (updatePet).
+  rpc ModifyPet(ModifyPetRequest) returns (ModifyPetResponse) {
+    option (google.api.http) = {
+      put: "/pet"
+      body: "pet"
+      response_body: "pet"
+    };
+  }
+
+  // Add a new pet to the store.
+  //
+  // Source: POST /pet (addPet).
+  rpc AddPet(AddPetRequest) returns (AddPetResponse) {
+    option (google.api.http) = {
+      post: "/pet"
+      body: "pet"
+      response_body: "pet"
+    };
+  }
+
+  // Finds Pets by status.
+  //
+  // Multiple status values can be provided with comma separated strings.
+  //
+  // Source: GET /pet/findByStatus (findPetsByStatus).
+  rpc FindPetsStatus(FindPetsStatusRequest) returns (FindPetsStatusResponse) {
+    option (google.api.http) = {get: "/pet/findByStatus"};
+  }
+
+  // Finds Pets by tags.
+  //
+  // Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3
+  // for testing.
+  //
+  // Source: GET /pet/findByTags (findPetsByTags).
+  rpc FindPetsTags(FindPetsTagsRequest) returns (FindPetsTagsResponse) {
+    option (google.api.http) = {get: "/pet/findByTags"};
+  }
+
+  // Find pet by ID.
+  //
+  // Returns a single pet.
+  //
+  // Source: GET /pet/{petId} (getPetById).
+  rpc FindPetId(FindPetIdRequest) returns (FindPetIdResponse) {
+    option (google.api.http) = {
+      get: "/pet/{pet_id}"
+      response_body: "pet"
+    };
+  }
+
+  // Updates a pet in the store with form data.
+  //
+  // Updates a pet resource based on the form data.
+  //
+  // Source: POST /pet/{petId} (updatePetWithForm).
+  rpc ModifyPetForm(ModifyPetFormRequest) returns (ModifyPetFormResponse) {
+    option (google.api.http) = {
+      post: "/pet/{pet_id}"
+      response_body: "pet"
+    };
+  }
+
+  // Deletes a pet.
+  //
+  // Delete a pet.
+  //
+  // Source: DELETE /pet/{petId} (deletePet).
+  rpc RemovePet(RemovePetRequest) returns (RemovePetResponse) {
+    option (google.api.http) = {delete: "/pet/{pet_id}"};
+  }
+
+  // Uploads an image.
+  //
+  // Upload image of the pet.
+  //
+  // Source: POST /pet/{petId}/uploadImage (uploadFile).
+  rpc UploadFile(UploadFileRequest) returns (UploadFileResponse) {
+    option (google.api.http) = {
+      post: "/pet/{pet_id}/uploadImage"
+      body: "payload"
+    };
+  }
+}

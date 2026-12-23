@@ -1,0 +1,97 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package petstore.user.v1;
+
+import "google/api/annotations.proto";
+import "petstore/user/v1/user_messages.proto";
+
+option go_package = "example.com/petstore/gen/user/v1;userpb";
+option java_multiple_files = true;
+option java_outer_classname = "UserServiceProto";
+option java_package = "com.petstore.user.v1";
+
+// UserService serves the user operations of the source API, one RPC per operation.
+//
+// Operations about user
+service UserService {
+  // Create user.
+  //
+  // This can only be done by the logged in user.
+  //
+  // Source: POST /user (createUser).
+  rpc AddUser(AddUserRequest) returns (AddUserResponse) {
+    option (google.api.http) = {
+      post: "/user"
+      body: "user"
+      response_body: "user"
+    };
+  }
+
+  // Creates list of users with given input array.
+  //
+  // Source: POST /user/createWithList (createUsersWithListInput).
+  rpc AddUsersListInput(AddUsersListInputRequest) returns (AddUsersListInputResponse) {
+    option (google.api.http) = {
+      post: "/user/createWithList"
+      body: "user"
+      response_body: "user"
+    };
+  }
+
+  // Logs user into the system.
+  //
+  // Log into the system.
+  //
+  // Source: GET /user/login (loginUser).
+  rpc LoginUser(LoginUserRequest) returns (LoginUserResponse) {
+    option (google.api.http) = {
+      get: "/user/login"
+      response_body: "result"
+    };
+  }
+
+  // Logs out current logged in user session.
+  //
+  // Log user out of the system.
+  //
+  // Source: GET /user/logout (logoutUser).
+  rpc LogoutUser(LogoutUserRequest) returns (LogoutUserResponse) {
+    option (google.api.http) = {get: "/user/logout"};
+  }
+
+  // Get user by user name.
+  //
+  // Get user detail based on username.
+  //
+  // Source: GET /user/{username} (getUserByName).
+  rpc FindUserName(FindUserNameRequest) returns (FindUserNameResponse) {
+    option (google.api.http) = {
+      get: "/user/{username}"
+      response_body: "user"
+    };
+  }
+
+  // Update user resource.
+  //
+  // This can only be done by the logged in user.
+  //
+  // Source: PUT /user/{username} (updateUser).
+  rpc ModifyUser(ModifyUserRequest) returns (ModifyUserResponse) {
+    option (google.api.http) = {
+      put: "/user/{username}"
+      body: "user"
+    };
+  }
+
+  // Delete user resource.
+  //
+  // This can only be done by the logged in user.
+  //
+  // Source: DELETE /user/{username} (deleteUser).
+  rpc RemoveUser(RemoveUserRequest) returns (RemoveUserResponse) {
+    option (google.api.http) = {delete: "/user/{username}"};
+  }
+}

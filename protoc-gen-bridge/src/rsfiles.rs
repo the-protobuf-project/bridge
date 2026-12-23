@@ -54,10 +54,15 @@ pub fn files(
 ) -> Res<Vec<(String, String)>> {
     let mut jobs: BTreeMap<(&str, &str), Vec<Piece>> = BTreeMap::new();
     for s in &m.services {
-        let (service, parts) = target.service(s)?;
+        let (service, parts, handlers) = target.service(s)?;
         jobs.entry((&s.file, "service")).or_default().push(service);
         if !parts.is_empty() {
             jobs.entry((&s.file, "parts")).or_default().extend(parts);
+        }
+        if !handlers.is_empty() {
+            jobs.entry((&s.file, "handlers"))
+                .or_default()
+                .extend(handlers);
         }
         for op in &s.ops {
             let name = func(crate::pair::short(&s.name), op);

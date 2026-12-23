@@ -41,6 +41,7 @@ mod params;
 mod render;
 mod rsexpr;
 mod rsfiles;
+mod rshandlers;
 mod rsinline;
 mod rsmethod;
 mod rsnames;

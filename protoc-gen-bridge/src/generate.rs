@@ -84,6 +84,7 @@ fn write_rust(g: &Gen, model: &Model, types: &gotype::GoTypes, p: &params::Param
         types,
         sdk: &p.sdk,
         proto: &p.rust_proto,
+        service: &p.rust_service,
     };
     for (name, content) in rsfiles::files(model, &target, &head)? {
         g.write(name, content);

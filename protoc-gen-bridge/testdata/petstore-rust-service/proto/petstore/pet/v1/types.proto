@@ -1,0 +1,55 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package petstore.pet.v1;
+
+import "google/api/field_behavior.proto";
+
+option go_package = "example.com/petstore/gen/pet/v1;petpb";
+option java_multiple_files = true;
+option java_outer_classname = "TypesProto";
+option java_package = "com.petstore.pet.v1";
+
+// Api is an api.
+message Api {
+  // The code of the api.
+  int32 code = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The type of the api.
+  string type = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The message of the api.
+  string message = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Category is a category.
+message Category {
+  // The id of the category.
+  int64 category_id = 1 [
+    (google.api.field_behavior) = OPTIONAL,
+    json_name = "id"
+  ];
+
+  // The name of the category.
+  string display_name = 2 [
+    (google.api.field_behavior) = OPTIONAL,
+    json_name = "name"
+  ];
+}
+
+// Tag is a tag.
+message Tag {
+  // The id of the tag.
+  int64 tag_id = 1 [
+    (google.api.field_behavior) = OPTIONAL,
+    json_name = "id"
+  ];
+
+  // The name of the tag.
+  string display_name = 2 [
+    (google.api.field_behavior) = OPTIONAL,
+    json_name = "name"
+  ];
+}

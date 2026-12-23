@@ -34,6 +34,10 @@ struct ServiceT<'a> {
     /// The macro of the first part, or nothing when methods has them all.
     first: String,
     methods: &'a [Method],
+    /// protoc-gen-service's handlers of the service, and the expression that
+    /// fills them; both empty when the bridge does not fill them.
+    handlers: String,
+    fill: String,
 }
 
 #[derive(Template)]
@@ -56,8 +60,9 @@ struct Method {
 }
 
 impl Target<'_> {
-    /// The type that answers a service, then the parts of its methods.
-    pub fn service(&self, s: &Service) -> Res<(Piece, Vec<Piece>)> {
+    /// The type that answers a service, the parts of its methods, and the
+    /// pieces that fill protoc-gen-service's handlers.
+    pub fn service(&self, s: &Service) -> Res<(Piece, Vec<Piece>, Vec<Piece>)> {
         let name = short(&s.name);
         let module = module(self.proto, self.types.proto_package(&s.file));
         let server = format!("{module}::{}_server::{name}", snake(name));
@@ -90,22 +95,25 @@ impl Target<'_> {
                 methods: chunk,
             })?);
         }
+        let (handlers, fill, fillers) = self.handlers(s)?;
         let head = piece(ServiceT {
             name,
             sdk: self.sdk,
             server: &server,
-            idle: s
-                .ops
-                .iter()
-                .all(|op| !op.unsupported.is_empty() || !op.enabled),
+            idle: self.service.is_empty()
+                && s.ops
+                    .iter()
+                    .all(|op| !op.unsupported.is_empty() || !op.enabled),
             first: if chunks.is_empty() {
                 String::new()
             } else {
                 part(0)
             },
             methods: &methods,
+            handlers,
+            fill,
         })?;
-        Ok((head, parts))
+        Ok((head, parts, fillers))
     }
 }
 
@@ -114,26 +122,30 @@ pub fn func(service: &str, op: &Op) -> String {
     format!("{}_{}", snake(service), snake(&op.name))
 }
 
-fn method_body(service: &str, op: &Op) -> (&'static str, String) {
+/// The error a method answers with when it makes no call: UNIMPLEMENTED when
+/// the bridge has none, PERMISSION_DENIED when it changes data and is not
+/// switched on.
+pub fn refusal(op: &Op) -> Option<String> {
     if !op.unsupported.is_empty() {
         let why = format!(
             "{} has no call to the source API; see bridge.report.md",
             op.name
         );
-        return (
-            "_request",
-            format!("Err(tonic::Status::unimplemented({why:?}))"),
-        );
+        return Some(format!("Err(tonic::Status::unimplemented({why:?}))"));
     }
     if !op.enabled {
         let why = format!(
             "{} changes data and is not switched on: list it under writes in bridge.yaml",
             op.name
         );
-        return (
-            "_request",
-            format!("Err(tonic::Status::permission_denied({why:?}))"),
-        );
+        return Some(format!("Err(tonic::Status::permission_denied({why:?}))"));
+    }
+    None
+}
+
+fn method_body(service: &str, op: &Op) -> (&'static str, String) {
+    if let Some(err) = refusal(op) {
+        return ("_request", err);
     }
     (
         "request",
