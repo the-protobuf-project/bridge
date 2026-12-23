@@ -27,9 +27,9 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | Path | Its job |
 | --- | --- |
 | `generate.sh` | Every step, from the document to the code |
-| `bridge.yaml` | The five writes that are switched on, two names, and how the API pages |
+| `bridge.yaml` | The six writes that are switched on, two field names, five ids, and how the API pages |
 | `skip-go.txt`, `skip-rs.txt` | The operations an SDK generator cannot read, and why |
-| `cases/` | 40 cases: the exact HTTP request and the gRPC reply or code |
+| `cases/` | 49 cases: the exact HTTP request and the gRPC reply or code |
 | `go/`, `rust/` | The module and the crate that hold the generated code, and each language's test |
 
 ## Numbers
@@ -37,25 +37,28 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | | Go | Rust |
 | --- | --- | --- |
 | Methods | 1,307 | 1,307 |
-| Generated | 1,025 | 1,013 |
-| Reported, answer UNIMPLEMENTED | 282 | 294 |
+| Generated | 1,080 | 1,060 |
+| Reported, answer UNIMPLEMENTED | 227 | 247 |
 | Operations the SDK generator cannot read | 3 | 42 |
-| Bridge files, none over 200 lines | 618 | 1,110 |
-| Cases that pass | 40 of 40 | 40 of 40 |
+| Bridge files, none over 200 lines | 626 | 1,118 |
+| Cases that pass | 49 of 49 | 49 of 49 |
 
 `bridge.report.md`, written beside the code, has the reason for every method
-that is not generated. The main ones:
+that is not generated. The main ones, counted in the Go report:
 
-- 59: the reply is the whole message and no field pairs with it, mostly a
-  list beside a count whose items do not pair.
+- 65: the reply sends a resource whole where the field holds its name, and
+  the name has more than one variable (`a/{a}/b/{b}`) or no property can
+  hold the id.
 - 46: the reply and the field for it do not pair (a union, a map, a
   `google.protobuf.Value`).
-- 44: the reply sends a resource whole where the field holds its name, and
-  the name has more than one variable or the resource may be null.
-- 53: a body, or a property the body always has, that no field fills.
-- 29: a reply that is a union or may be null as a whole.
-- 28: a parameter and its field do not pair.
+- 38: a body, or a property the body always has, that no field fills.
+- 29: a reply that is not a plain object.
 - 15: no 2xx reply.
+- 14: the reply is the whole message and no field pairs with it.
+- 12: a parameter and its field do not pair.
+
+The other 8 are two bodies that are not JSON, three operations the document
+does not have, and three objects written in place that no field pairs with.
 
 Three more shapes of reply are generated, each with a case in
 `cases/replies.json`: one property of the reply named as its body (read as
@@ -70,6 +73,13 @@ A body that the protos spread over the request's fields (the rule's body is
 beside its count (`total_count` beside `runners`): the one list of the reply
 message takes the one list of the schema, and the report names the count as
 a property that is not read. The case "a page of a list" shows it.
+
+Five more shapes are generated (`cases/replies.json`): a page that takes the
+one list of the schema that pairs; names of resources sent whole inside a
+whole reply, where a null in the list reads as an empty name; a body written
+in place, filled from one field's message; a path value that is an integer or
+a string, sent as the string; and a date parameter from `google.type.Date`,
+where a date not in the calendar is INVALID_ARGUMENT before any call.
 
 ## What the SDK generators need
 

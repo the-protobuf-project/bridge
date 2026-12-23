@@ -1,7 +1,8 @@
 # Progress
 
 `main` is the default branch and the ground truth, in the private
-repository. The latest release is `v0.1.1`.
+repository. The releases are `v0.1.0` and `v0.1.1`, the latest. The repository
+is private and the module is not on the Bazel Central Registry.
 
 ## Done
 
@@ -10,6 +11,10 @@ repository. The latest release is `v0.1.1`.
   its own beside the protos' (`petpbbridge`), with one shared `bridgex`.
 - The hook into protoc-gen-service: `Handlers()` fills its handlers, tested
   in `examples/petstore/go/service_test.go`.
+- The hook into protoc-gen-service for Rust: with `rust_service=<module>`, each
+  bridge has `handlers()`. It is tested in `examples/petstore/rust-service`
+  (`tests/service.rs`) with the same 30 cases. CI leaves that crate out, since
+  it needs runtime-rs, a private repository; `just check` runs it.
 - Rust output (`lang=rust`): the same converters, adapters and enum tables
   over progenitor's SDK and prost's and tonic's types; one module,
   `bridge.rs`, that mounts the rest; one shared `bridgex.rs`.
@@ -20,6 +25,8 @@ repository. The latest release is `v0.1.1`.
   from the crates of Cargo.lock; its test runs the unit tests and the golden
   cases with the kiln 0.3.0 release binary, pinned by sha256. `e2e/` is a
   module that depends on it. Bazel's and Cargo's binaries write the same.
+  The rule `bridge_gen` (`bazel/bridge.bzl`) runs the plugin through kiln,
+  which the caller passes; `e2e/` uses it for Go and Rust.
 - Petstore example (`examples/petstore`): the SDK from oapi-codegen v2.9.0,
   the protos from onramp, the bridge, and a test that runs the generated
   server against a local mock of the source API.
@@ -28,7 +35,8 @@ repository. The latest release is `v0.1.1`.
   503, 504, a timeout, an empty page, null against missing, an unknown enum
   value, large integers, a date-time, and writes on and off.
 - Checks that pass: `cargo fmt --check`, `cargo clippy -D warnings`,
-  `cargo test`, `kiln plugin test` (two Go and two Rust cases), `gofmt -l`,
+  `cargo test`, `kiln plugin test` (five golden cases: petstore, petstore-rust,
+  petstore-rust-service, replies, replies-rust), `gofmt -l`,
   `go vet`, `go test`; on the generated Rust `cargo fmt --check`,
   `cargo clippy -D warnings`, `cargo test`; a second run that is
   byte-identical; `scripts/check-lines.sh`.
@@ -38,9 +46,13 @@ repository. The latest release is `v0.1.1`.
 - The whole document, 1,307 operations: onramp writes 46 packages and 641
   proto files; both SDKs, the protos' code and the bridge compile; `go vet`,
   `gofmt`, `cargo fmt --check` and `cargo clippy -D warnings` pass; a second
-  run is byte-identical. Generated: 1,025 methods in Go, 1,013 in Rust. The rest
-  are in the report and answer UNIMPLEMENTED.
-- 40 shared cases pass in both languages, against a local mock.
+  run is byte-identical. Generated: 1,080 methods in Go, 1,060 in Rust. The other
+  227 and 247 are in the report and answer UNIMPLEMENTED. Bridge files: 626 in
+  Go, 1,118 in Rust, none over 200 lines.
+- 49 shared cases pass in both languages, against a local mock: 17 reads, 10
+  errors, 8 writes and 14 replies (`examples/github/cases`).
+- `bridge.yaml` switches on six writes, names the id or the field of a few
+  messages, and sets paging.
 - A body that the request's own fields spread over (the rule's body is
   `*`) and a reply that is the whole reply message are generated, from the
   method itself and with no converter. They took 522 methods to 900 in Go.
@@ -66,10 +78,18 @@ repository. The latest release is `v0.1.1`.
   an object or a list of objects written in place, which the method reads
   field by field; a resource sent whole where the field holds its name,
   made from its id. 69 more methods in Go, 68 in Rust.
-- Not generated yet, by count: 59 whole replies where no field pairs; 53
-  bodies; 46 replies that are a union, a map or a `google.protobuf.Value`;
-  44 resources sent whole whose name has more than one variable or that may
-  be null; 29 replies that are a union as a whole; 28 parameters.
+- New shapes (commit 46d7312, 55 more methods in Go and 47 in Rust): a page
+  takes the one list of the schema that pairs with its field; a whole reply
+  holds the names of resources sent whole, and a null in such a list reads as
+  an empty name; a body written in place is filled from one field's message;
+  a path value that is an integer or a string is sent as the string; a date
+  parameter is filled from `google.type.Date`, and a date not in the calendar
+  is INVALID_ARGUMENT before any call.
+- Not generated yet, by count of the Go report: 65 resources sent whole whose
+  name has more than one variable (`a/{a}/b/{b}`) or has no property for the
+  id; 46 replies that are a union, a map or a `google.protobuf.Value`; 38
+  bodies; 29 replies that are not a plain object; 15 with no 2xx reply; 14
+  whole replies where no field pairs; 12 parameters.
 - A Rust message with very many long fields can still pass 200 lines after
   rustfmt; `just github` fails if one does. None does today.
 - A property `name` that is not an id is `display_name` in the protos, with
@@ -103,8 +123,8 @@ repository. The latest release is `v0.1.1`.
   both, before any call. A case in each example checks it.
 - The plugin does not run rustfmt, so the build does, over the bridge's
   files. The golden files are as the plugin wrote them.
-- No hook into protoc-gen-service for Rust yet; the bridge implements
-  tonic's trait directly.
+- The hook into protoc-gen-service is `handlers()` in Rust and `Handlers()`
+  in Go. Both call the same functions as the server interface.
 - Not checked against progenitor, since Petstore has none: date-time
   parameters, optional enum and list parameters, maps of messages.
 
@@ -112,12 +132,17 @@ repository. The latest release is `v0.1.1`.
 
 - Bodies that are not one JSON object: a list, a form, raw bytes. Such a
   method is reported and answers UNIMPLEMENTED (Petstore: UploadFile,
-  AddUsersListInput).
-- String formats with a type of their own in the SDK: date, uuid, email,
-  byte. Such a field is reported and not converted.
-- oneOf, allOf, nested resource patterns (`a/{a}/b/{b}`).
+  AddUsersListInput: onramp wrote `repeated string` for a list of objects).
+- String formats with a type of their own in the SDK: uuid, email, byte, and
+  a date outside a parameter. Such a field is reported and not converted.
+- oneOf, allOf, and oneOf query parameters.
+- Nested resource names (`a/{a}/b/{b}`): onramp does not record where a
+  parent comes from.
+- Objects written in place as properties of a whole reply or of a body.
+- Dates outside parameters.
 - OpenAPI 3.1 documents (`type` as a list).
-- Bazel: a rule that runs the plugin on a proto_library, and the examples.
+- Bazel: a rule that runs the plugin on a proto_library (`bridge_gen` takes
+  .proto files and a kiln).
 - Publishing to the Bazel Central Registry. What is ready: `.bcr/`,
   `scripts/set-version.sh`, `release_prep.sh` and `release.yaml`, as mcp
   has them; the archive that release_prep.sh writes builds on its own. What
@@ -130,8 +155,11 @@ repository. The latest release is `v0.1.1`.
   made `v0.1.1`.
 - The GitHub example in CI: it needs onramp, which is a private repository,
   and both SDKs, which are over a million lines.
-- Release binaries of the plugin (the other plugins use GoReleaser; this one
-  is Rust).
+- Release binaries have not run. `.github/workflows/binaries.yaml` and
+  `scripts/package-binary.sh` attach `protoc-gen-bridge-<version>-<os>-<arch>.tar.gz`
+  and its `.sha256` (linux and macos, x86_64 and aarch64) to each release.
+  Both release paths make a draft and `finalize` publishes it. The next tag
+  is the first run; `v0.1.0` and `v0.1.1` have no binaries.
 - Paging other than by page number (a cursor, an offset): page_size and
   page_token are not sent, and the report says so for each method.
 - protoc-gen-service's application shell (Go needs `store=true` today),

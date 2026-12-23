@@ -9,9 +9,10 @@
   <code>protoc-gen-bridge</code> writes the converters and adapters between a gRPC service and the SDK of the API it answers from.
 </p>
 
-> **Status: first release, v0.1.0, in a private repository.** Go and Rust
-> output work and are tested on Petstore with the same cases. There are no
-> packages or Buf Schema Registry module yet. See [Status](#status).
+> **Status: v0.1.1 is the latest release, in a private repository.** Go and
+> Rust output work and are tested on Petstore with the same cases. There are no
+> packages, no Buf Schema Registry module and no prebuilt binaries yet. See
+> [Status](#status).
 
 bridge is part of [The Protobuf Project](https://github.com/the-protobuf-project).
 It is a [kiln](https://github.com/the-protobuf-project/kiln) plugin, written
@@ -47,14 +48,16 @@ nothing else.
 
 The plugin is built from a checkout. It needs Rust and
 [kiln](https://github.com/the-protobuf-project/kiln) on `PATH` (CI tests with 0.3.0).
+The releases are `v0.1.0` and `v0.1.1`; neither has a binary.
 
 ```sh
 (cd protoc-gen-bridge && cargo build)   # or: bazel build //protoc-gen-bridge
 ```
 
 Under Bazel the module is `tpp_bridge` and the plugin is
-`@tpp_bridge//protoc-gen-bridge`. The first release is `v0.1.0`. It is not on
-the Bazel Central Registry while the repository is private (`.bcr/` is ready).
+`@tpp_bridge//protoc-gen-bridge`. It is not on the Bazel Central Registry
+while the repository is private. [docs/USAGE.md](docs/USAGE.md) has the rule
+`bridge_gen` and the release binaries.
 
 You bring three things, each made by an existing tool from one OpenAPI
 document: protos that keep the source routes (onramp), the messages and gRPC
@@ -70,10 +73,11 @@ kiln proto \
   -C bridge.config=bridge.yaml
 ```
 
-For Rust the tools are protoc-gen-prost, protoc-gen-tonic and progenitor, with
-`bridge.lang=rust` and `bridge.sdk=petstore_sdk` (the SDK's crate); run rustfmt
-over the files after. `examples/petstore/generate.sh` runs the whole chain in
-both languages. Then register the bridge as a gRPC server:
+For Rust the tools are protoc-gen-prost, protoc-gen-tonic and progenitor
+(`bridge.lang=rust`, `bridge.sdk=petstore_sdk`); run rustfmt after.
+`examples/petstore/generate.sh` runs the chain in both languages. Then
+register the bridge as a gRPC server (under protoc-gen-service, Go needs
+`service` and Rust needs `rust_service`):
 
 ```go
 client, err := sdk.NewClientWithResponses(baseURL) // address, credentials, HTTP settings
@@ -85,7 +89,8 @@ svc, err := petpbsvc.NewPetServiceServer(bridge.Handlers(), petpbsvc.NopPetServi
 
 ```rust
 let client = petstore_sdk::Client::new(base_url); // or new_with_client, with your reqwest client
-let service = PetServiceServer::new(PetServiceBridge::new(client));
+let service = PetServiceServer::new(PetServiceBridge::new(client.clone())); // as it is, or
+let handlers = PetServiceBridge::new(client).handlers(); // under protoc-gen-service
 ```
 
 The caller builds the SDK client, so no secret is in generated code or in
@@ -101,11 +106,8 @@ Three tools write the two sides from the OpenAPI document. protoc-gen-bridge
 reads the protos through kiln-abi and the document, and writes the code
 between them. There is no bridge runtime: the generated code comes from
 templates and depends only on the SDK, the protobuf library and gRPC. The
-design is in [docs/DESIGN.md](docs/DESIGN.md).
-
-From the protos it takes each method's HTTP rule and operationId, each field's
-JSON name and which methods only read. From `spec` it takes which schema a
-message pairs with, and which properties are required or optional.
+design, with what it takes from the protos and from `spec`, is in
+[docs/DESIGN.md](docs/DESIGN.md).
 
 ## What the generated code does
 
@@ -119,27 +121,17 @@ writes:
 ```
 
 `bridge.report.md`, written beside the code, shows what was done with every
-method (columns: method, call, reads only, generated, switched on):
-
-```text
-| ModifyPetForm | updatePetWithForm: POST /pet/{pet_id} | no | yes | no |
-| UploadFile | uploadFile: POST /pet/{pet_id}/uploadImage | no | no | no |
-- UploadFile is not generated and returns UNIMPLEMENTED: its body is not JSON.
-```
-
-An HTTP status from the source becomes a gRPC code by one table: 400 and 422
-are INVALID_ARGUMENT, 403 PERMISSION_DENIED, 404 NOT_FOUND, 429
-RESOURCE_EXHAUSTED, 502 and 503 UNAVAILABLE, 504 DEADLINE_EXCEEDED. A 401 is
-INTERNAL, because the bridge's own credential was refused, not the caller's.
-An error never repeats the source's body. The full table is in
-[docs/DESIGN.md](docs/DESIGN.md).
+method and why one is not generated ([sample](docs/USAGE.md)). An HTTP status
+from the source becomes a gRPC code by one table, such as 404 NOT_FOUND and
+429 RESOURCE_EXHAUSTED ([docs/DESIGN.md](docs/DESIGN.md)). A 401 is INTERNAL,
+because the bridge's own credential was refused, not the caller's. An error
+never repeats the source's body.
 
 The adapter makes one call and does not retry. An integer id is a name such
 as `pets/10`; a name of the wrong form is INVALID_ARGUMENT before any call.
 30 cases in `examples/petstore/cases` check the exact HTTP request and the
-gRPC reply or code, against a local mock of the source API. Go and Rust run
-the same files and send the same requests: a query is written as a form
-does (`+` for a space), in both.
+gRPC reply or code, against a local mock. Go and Rust run the same files and
+send the same requests.
 
 ## Configuration
 
@@ -150,7 +142,8 @@ The plugin's parameters:
 | `lang` | `go` or `rust`. Required. |
 | `spec` | The OpenAPI document of the source API. Required. |
 | `sdk` | Its SDK: the Go import path, or the Rust crate. Required. |
-| `service` | The Go module of protoc-gen-service's output; adds `Handlers()`. Optional. |
+| `service` | Go: the module of protoc-gen-service's output; adds `Handlers()`. Optional. |
+| `rust_service` | Rust: the module of protoc-gen-service's output; adds `handlers()`. Optional. |
 | `config` | `bridge.yaml`; optional. |
 | `rust_proto` | Rust: the module where prost's packages are mounted. Default `crate`. |
 | `paths`, `module` | Go: as protoc-gen-go. |
@@ -172,25 +165,32 @@ nothing in the protos. The file holds what the protos cannot say:
 | --- | --- |
 | `protoc-gen-bridge/` | The plugin |
 | `protoc-gen-bridge/templates/` | The layout of the generated files, one template per job |
-| `protoc-gen-bridge/testdata/` | Test cases and their golden output (`kiln plugin test`) |
-| `MODULE.bazel`, `e2e/`, `.bcr/` | The Bazel module `tpp_bridge`, a module that depends on it, and its registry entry |
-| `examples/petstore/`, `examples/github/` | Petstore, and the whole of GitHub's REST API, each with tests against a local mock |
-| `docs/` | The design and the progress |
+| `protoc-gen-bridge/testdata/` | Five golden cases, two in Go and three in Rust (`kiln plugin test`) |
+| `MODULE.bazel`, `bazel/`, `e2e/`, `.bcr/` | The Bazel module `tpp_bridge`, its rule `bridge_gen`, a module that uses both, and its registry entry |
+| `examples/petstore/` | Petstore in Go and Rust, and `rust-service/` (Rust under protoc-gen-service), with the same cases against a local mock |
+| `examples/github/` | The whole of GitHub's REST API, with tests against a local mock |
+| `docs/` | The design, the usage and the progress |
+| `scripts/package-binary.sh`, `.github/workflows/binaries.yaml` | Pack the plugin for one machine, and attach the packs to a release |
 | `scripts/check-lines.sh` | Fails when a file passes 200 lines |
 
-`just check` runs what CI runs: format, clippy, unit and golden tests, Petstore
-in Go and Rust, the line check and Bazel. `just github` runs the GitHub example.
+`just check` runs the plugin's format, clippy, unit and golden tests, Petstore
+in Go and Rust (and `rust-service`), the line check and Bazel. CI leaves out
+`rust-service`, which needs runtime-rs, a private repository. `just github`
+runs the GitHub example.
 
 ## Status
 
 | Area | State |
 | --- | --- |
 | Go output, and the hook into protoc-gen-service (`Handlers()`) | Works, tested |
-| Rust output (progenitor SDK, prost and tonic types) | Works, tested; no hook into protoc-gen-service yet |
-| Bodies that are not one JSON object; date, uuid, email and byte formats | Reported, not converted |
-| GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 1,025 (Go) and 1,013 (Rust) methods generated, the rest reported |
-| oneOf, allOf, nested resource patterns, OpenAPI 3.1, paging by a cursor | Not supported or not tried |
-| Bazel: the plugin and its tests | Works; ready for the BCR, not published; no rule that runs the plugin |
+| Rust output (progenitor SDK, prost and tonic types) | Works, tested |
+| Rust hook into protoc-gen-service (`handlers()`) | Works, tested in `rust-service`, not in CI |
+| Bodies that are not one JSON object; uuid, email and byte formats | Reported, not converted |
+| Dates: `google.type.Date` and date-time as parameters | Works; other places for a date are not converted |
+| GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 1,080 (Go) and 1,060 (Rust) methods generated, the rest reported |
+| oneOf, allOf, nested resource names, OpenAPI 3.1, paging by a cursor | Not supported or not tried |
+| Bazel: the plugin, its tests and the rule `bridge_gen` | Works; ready for the BCR, not published |
+| Release binaries (linux and macos, x86_64 and aarch64) | Set up; not run yet, the next tag is the first |
 | Cache, database, events, MCP and Code Mode | Later layers, through protoc-gen-service |
 
 [docs/PROGRESS.md](docs/PROGRESS.md) has the open questions.

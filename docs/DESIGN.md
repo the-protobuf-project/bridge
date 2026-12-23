@@ -30,7 +30,7 @@ depends only on the SDK, the protobuf library and gRPC.
   types exactly: which schema a message pairs with, which properties are
   required (a value in the SDK) or optional (a pointer), and each
   parameter's place.
-- `sdk=`: the Go import path of the SDK.
+- `sdk=`: the SDK: the Go import path, or the Rust crate.
 - `service=`: the Go module of protoc-gen-service's output; optional.
 - `rust_service=`: for Rust, the module where protoc-gen-service's output
   is mounted (its `rust_service_module`, such as `crate::service`);
@@ -48,6 +48,7 @@ The plugin runs no other program.
 | `fields` | A field's source property, where it is not the field's JSON name. |
 | `ids` | The property with a resource's id, where more than one could be it. |
 | `query` | A request field's parameter, where it is not the field's JSON name. |
+| `paging` | The parameters for the page's size and number; the next page comes from the Link header. |
 
 A name in the file that matches nothing in the protos is an error.
 
