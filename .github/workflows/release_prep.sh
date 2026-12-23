@@ -40,6 +40,12 @@ between a gRPC service and the SDK of the REST API it answers from, in Go and
 Rust. It reads kiln's API graph; under protoc and buf it runs kiln, so kiln
 must be installed or \`KILN\` must name it."
 
+BINARIES="### Binaries
+
+The plugin, built with \`cargo --locked\` from the tag, for linux and macos on
+x86_64 and aarch64: \`protoc-gen-bridge-$VERSION-<os>-<arch>.tar.gz\`, each with
+a \`.sha256\`. Unpack it and put \`protoc-gen-bridge\` on \`PATH\`, where kiln finds it."
+
 if [ "${PRIVATE:-false}" = true ]; then
   cat <<EOF
 ## bridge $TAG
@@ -69,6 +75,8 @@ git_override(
 \`\`\`sh
 cargo install --git https://github.com/$REPO --tag $TAG protoc-gen-bridge
 \`\`\`
+
+$BINARIES
 EOF
   exit 0
 fi
@@ -93,6 +101,8 @@ bazel_dep(name = "tpp_bridge", version = "$VERSION")
 \`\`\`sh
 cargo install --git https://github.com/$REPO --tag $TAG protoc-gen-bridge
 \`\`\`
+
+$BINARIES
 
 The archive carries SLSA build provenance (\`$ARCHIVE.intoto.jsonl\`):
 
