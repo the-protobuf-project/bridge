@@ -590,7 +590,6 @@ dependencies = [
  "tokio",
  "tonic",
  "tonic-prost",
- "tpp-grpc",
 ]
 
 [[package]]
@@ -1015,17 +1014,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tonic-types"
-version = "0.14.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5f68be3fbf54710917e84ef13628b1ac0fdf106947d95308633c7c3560f770b6"
-dependencies = [
- "prost",
- "prost-types",
- "tonic",
-]
-
-[[package]]
 name = "tower"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1073,20 +1061,6 @@ name = "tower-service"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
-
-[[package]]
-name = "tpp-grpc"
-version = "0.1.0"
-source = "git+https://github.com/the-protobuf-project/runtime-rs?branch=main#243e465a21131293093270e7c9f63c40953662ff"
-dependencies = [
- "futures-core",
- "prost",
- "prost-reflect",
- "prost-types",
- "serde_json",
- "tonic",
- "tonic-types",
-]
 
 [[package]]
 name = "tracing"

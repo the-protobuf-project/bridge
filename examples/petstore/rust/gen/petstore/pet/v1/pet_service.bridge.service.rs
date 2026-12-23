@@ -26,13 +26,6 @@ impl PetServiceBridge {
     pub fn new(client: petstore_sdk::Client) -> Self {
         Self { client }
     }
-
-    /// Returns protoc-gen-service's PetServiceHandlers filled with the
-    /// bridge's methods, for its PetServiceServer, which runs its checks and
-    /// hooks around each call.
-    pub fn handlers(&self) -> crate::service::petstore::pet::v1::PetServiceHandlers {
-        pet_service_handlers1(&self.client, Default::default())
-    }
 }
 
 #[tonic::async_trait]

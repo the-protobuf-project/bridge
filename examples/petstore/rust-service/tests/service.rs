@@ -5,13 +5,15 @@
 //! bridge fills, so the service layer runs around each call to the source
 //! API. The replies and the HTTP requests are those of the bridge alone.
 
+// The mock, the codec and the run over the cases are those of ../rust.
+#[path = "../../rust/tests/support/mod.rs"]
 mod support;
 
-use petstore::bridge::{PetServiceBridge, StoreServiceBridge, UserServiceBridge};
-use petstore::service::petstore::pet::v1::PetServiceServer;
-use petstore::service::petstore::store::v1::StoreServiceServer;
-use petstore::service::petstore::user::v1::UserServiceServer;
-use petstore::service::servicex::Options;
+use petstore_service::bridge::{PetServiceBridge, StoreServiceBridge, UserServiceBridge};
+use petstore_service::service::petstore::pet::v1::PetServiceServer;
+use petstore_service::service::petstore::store::v1::StoreServiceServer;
+use petstore_service::service::petstore::user::v1::UserServiceServer;
+use petstore_service::service::servicex::Options;
 use prost_reflect::DescriptorPool;
 use tonic::transport::server::Router;
 

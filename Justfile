@@ -11,6 +11,7 @@ plugin:
 
 # Petstore: generate, then each language's format check, lints and the
 # shared cases against a local mock. Nothing generated may have changed.
+# rust-service needs runtime-rs, a private repository, so CI leaves it out.
 example:
     ./examples/petstore/generate.sh
     test -z "$(gofmt -l examples/petstore/go)"
@@ -18,7 +19,10 @@ example:
     cd examples/petstore/rust && cargo fmt --check
     cd examples/petstore/rust && cargo clippy --all-targets -- -D warnings
     cd examples/petstore/rust && cargo test
-    git diff --exit-code -- examples/petstore/go examples/petstore/rust
+    cd examples/petstore/rust-service && cargo fmt --check
+    cd examples/petstore/rust-service && cargo clippy --all-targets -- -D warnings
+    cd examples/petstore/rust-service && cargo test
+    git diff --exit-code -- examples/petstore/go examples/petstore/rust examples/petstore/rust-service
 
 # The whole of GitHub's REST API, as a large document: generate, then each
 # language's lints and the shared cases against a local mock. It fetches the
