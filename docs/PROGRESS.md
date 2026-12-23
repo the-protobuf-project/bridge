@@ -1,7 +1,7 @@
 # Progress
 
 `main` is the default branch and the ground truth, in the private
-repository. The first release is `v0.1.0`.
+repository. The latest release is `v0.1.1`.
 
 ## Done
 
@@ -106,8 +106,8 @@ repository. The first release is `v0.1.0`.
   not run. The registry's presubmit lists Bazel 9 only; 8 is not tried.
 - `v0.1.0` was released by hand: bazel-contrib's workflow cannot read a
   private repository. `release.yaml` now has a job for a private
-  repository (the same tests and archive, no provenance, no BCR). It has
-  not run yet; the next tag is its first run.
+  repository (the same tests and archive, no provenance, no BCR), and it
+  made `v0.1.1`.
 - The GitHub example in CI: it needs onramp, which is a private repository,
   and both SDKs, which are over a million lines.
 - Release binaries of the plugin (the other plugins use GoReleaser; this one
