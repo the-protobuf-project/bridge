@@ -128,8 +128,11 @@ impl Builder<'_, '_> {
                 self.pairer
                     .pair(field, &p.name, &p.schema, p.required, home)
             });
-            let simple = (paged || matches!(pair.kind, Kind::Scalar { .. } | Kind::Enum { .. }))
-                && pair.shape != Shape::Map;
+            let plain = matches!(
+                pair.kind,
+                Kind::Scalar { .. } | Kind::Enum { .. } | Kind::Timestamp
+            );
+            let simple = (paged || plain) && pair.shape != Shape::Map;
             if !simple || (p.place == "path" && pair.shape != Shape::One) {
                 return Err(format!(
                     "the parameter {} and the field {} do not pair",

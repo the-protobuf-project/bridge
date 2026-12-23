@@ -93,6 +93,7 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
         ));
         args.push(match (p.required, by_ref(p), p.shape) {
             (true, true, _) => format!("&{name}"),
+            (false, true, Shape::One) if p.kind == Kind::Timestamp => format!("{name}.as_ref()"),
             (false, true, Shape::One) => format!("{name}.as_deref()"),
             (false, true, _) => format!("Some(&{name}).filter(|x| !x.is_empty())"),
             (_, false, _) => name,

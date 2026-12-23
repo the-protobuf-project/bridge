@@ -143,6 +143,7 @@ pub fn helpers() -> Res<Piece> {
         "sort",
         "strconv",
         "strings",
+        "time",
         "google.golang.org/grpc/codes",
         "google.golang.org/grpc/status",
     ];
