@@ -1,0 +1,2 @@
+# The rule that runs the plugin: see bridge.bzl.
+exports_files(["bridge.bzl"])

@@ -1,0 +1,41 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package shop.v1;
+
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "shop/v1/status.proto";
+
+option go_package = "example.com/shop/gen/v1;shoppb";
+option java_multiple_files = true;
+option java_outer_classname = "OrderProto";
+option java_package = "com.shop.v1";
+
+// Order is an order resource.
+message Order {
+  option (google.api.resource) = {
+    type: "shop.example.com/Order"
+    pattern: "orders/{order}"
+    singular: "order"
+    plural: "orders"
+  };
+
+  // The resource name of the order.
+  // Format: orders/{order}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The quantity of the order.
+  int32 quantity = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The complete of the order.
+  bool complete = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Order Status
+  OrderState state = 4 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    json_name = "status"
+  ];
+}

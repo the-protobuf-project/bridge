@@ -1,0 +1,40 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package shop.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "shop/v1/order.proto";
+
+option go_package = "example.com/shop/gen/v1;shoppb";
+option java_multiple_files = true;
+option java_outer_classname = "OrderServiceProto";
+option java_package = "com.shop.v1";
+
+// OrderService serves the order operations of the source API.
+service OrderService {
+  // Find an order by ID.
+  //
+  // Source: GET /orders/{orderId} (getOrderById).
+  rpc FindOrder(FindOrderRequest) returns (FindOrderResponse) {
+    option (google.api.http) = {
+      get: "/orders/{order_id}"
+      response_body: "order"
+    };
+  }
+}
+
+// Request message for OrderService.FindOrder.
+message FindOrderRequest {
+  // ID of the order that needs to be fetched
+  int64 order_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Response message for OrderService.FindOrder.
+message FindOrderResponse {
+  // The result.
+  Order order = 1;
+}

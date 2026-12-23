@@ -1,0 +1,23 @@
+// Copyright 2026 The Protobuf Project authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package shop.v1;
+
+option go_package = "example.com/shop/gen/v1;shoppb";
+option java_multiple_files = true;
+option java_outer_classname = "StatusProto";
+option java_package = "com.shop.v1";
+
+// Order Status
+enum OrderState {
+  // The value is unknown or was not set.
+  ORDER_STATE_UNSPECIFIED = 0;
+
+  // Wire value "placed".
+  ORDER_STATE_PLACED = 1;
+
+  // Wire value "delivered".
+  ORDER_STATE_DELIVERED = 2;
+}

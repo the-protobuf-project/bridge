@@ -23,11 +23,11 @@ ARCHIVE="$PREFIX.tar.gz"
 scripts/set-version.sh --check "$VERSION" >&2
 
 # What the module needs, as it is at the tag, and nothing else: the plugin
-# with its lockfiles, and e2e. Not the examples or the docs. git archive
-# leaves out what is not committed.
+# with its lockfiles, the rule that runs it (bazel/), and e2e. Not the
+# examples or the docs. git archive leaves out what is not committed.
 git archive --format=tar --prefix="$PREFIX/" HEAD -- \
   MODULE.bazel BUILD.bazel .bazelignore .bazelrc .bazelversion LICENSE \
-  protoc-gen-bridge e2e \
+  bazel protoc-gen-bridge e2e \
   | gzip -n > "$ARCHIVE"
 if command -v sha256sum > /dev/null; then
   sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"

@@ -5,6 +5,8 @@ from.
 Depend on it with bazel_dep(name = "tpp_bridge", version = "X.Y.Z"):
 
     @tpp_bridge//protoc-gen-bridge      the plugin (rust_binary)
+    @tpp_bridge//bazel:bridge.bzl       bridge_gen, the rule that runs it
+                                        through kiln
 
 Not published to the Bazel Central Registry: there is no release yet.
 """

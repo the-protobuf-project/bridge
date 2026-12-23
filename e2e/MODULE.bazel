@@ -6,8 +6,37 @@ module(name = "tpp_bridge.e2e")
 
 bazel_dep(name = "tpp_bridge", version = "0.0.0")
 
+bazel_dep(name = "platforms", version = "1.1.0")
+
 # The copy of tpp_bridge in this repository.
 local_path_override(
     module_name = "tpp_bridge",
     path = "..",
 )
+
+# kiln is not in the Bazel Central Registry, so a consumer of the rule
+# bridge_gen says which kiln to run. This one is the release binary, pinned by
+# the sha256 in the release's SHA256SUMS (the same pins as tpp_bridge's own).
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+KILN_VERSION = "0.3.0"
+
+KILN_SHA256 = {
+    "darwin-amd64": "80004fffe88ca4dba20a4a6ecf16d14e601fa6899cd9837cb746d26877494333",
+    "darwin-arm64": "51947b09de84df31d6ac6acd08092c22747ef80a6314dcf898c652c2e03fcef2",
+    "linux-amd64": "8a01554aaa0487ec98bb17f1bebf97e5b183263a739358d1bd10e62eb61cdf09",
+    "linux-arm64": "febca554a9c4d62d34be6b7e8633b5503dc50e2dfcd7b756a427fc793dfae41c",
+}
+
+[
+    http_archive(
+        name = "kiln_" + platform.replace("-", "_"),
+        build_file_content = 'exports_files(["kiln"])',
+        sha256 = sha256,
+        urls = ["https://github.com/the-protobuf-project/kiln/releases/download/v{v}/kiln-v{v}-{p}.tar.gz".format(
+            p = platform,
+            v = KILN_VERSION,
+        )],
+    )
+    for platform, sha256 in KILN_SHA256.items()
+]

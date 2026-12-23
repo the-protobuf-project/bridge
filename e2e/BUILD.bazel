@@ -1,5 +1,49 @@
+load("@tpp_bridge//bazel:bridge.bzl", "bridge_gen")
+
 # What a consumer builds: the plugin, to hand to kiln, protoc or buf.
 alias(
     name = "protoc-gen-bridge",
     actual = "@tpp_bridge//protoc-gen-bridge",
 )
+
+# The kiln to run: the pinned release binary of this host.
+alias(
+    name = "kiln",
+    actual = select({
+        ":darwin_amd64": "@kiln_darwin_amd64//:kiln",
+        ":darwin_arm64": "@kiln_darwin_arm64//:kiln",
+        ":linux_amd64": "@kiln_linux_amd64//:kiln",
+        ":linux_arm64": "@kiln_linux_arm64//:kiln",
+    }),
+)
+
+[
+    config_setting(
+        name = "{}_{}".format(os, cpu),
+        constraint_values = [
+            "@platforms//os:" + ("macos" if os == "darwin" else os),
+            "@platforms//cpu:" + ("x86_64" if cpu == "amd64" else "aarch64"),
+        ],
+    )
+    for os in ("darwin", "linux")
+    for cpu in ("amd64", "arm64")
+]
+
+# The rule that runs the plugin, on a small proto and OpenAPI document, once
+# for each language.
+[
+    bridge_gen(
+        name = "shop_bridge_" + lang,
+        srcs = glob(["proto/**/*.proto"]),
+        config = "bridge.yaml",
+        import_roots = ["imports"],
+        imports = glob(["imports/**/*.proto"]),
+        kiln = ":kiln",
+        lang = lang,
+        module = "example.com/shop/gen" if lang == "go" else "",
+        proto_root = "proto",
+        sdk = "example.com/shop/sdk" if lang == "go" else "shop_sdk",
+        spec = "openapi.json",
+    )
+    for lang in ("go", "rust")
+]

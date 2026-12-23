@@ -1,0 +1,4 @@
+# What the protos cannot say about the source API. No secret belongs here.
+
+# Reads are on by default. Each method that changes data is listed here; the
+# shop has none.
