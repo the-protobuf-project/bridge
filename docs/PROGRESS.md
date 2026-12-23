@@ -38,9 +38,9 @@ repository. The latest release is `v0.1.1`.
 - The whole document, 1,307 operations: onramp writes 46 packages and 641
   proto files; both SDKs, the protos' code and the bridge compile; `go vet`,
   `gofmt`, `cargo fmt --check` and `cargo clippy -D warnings` pass; a second
-  run is byte-identical. Generated: 936 methods in Go, 925 in Rust. The rest
+  run is byte-identical. Generated: 956 methods in Go, 945 in Rust. The rest
   are in the report and answer UNIMPLEMENTED.
-- 28 shared cases pass in both languages, against a local mock.
+- 30 shared cases pass in both languages, against a local mock.
 - A body that the request's own fields spread over (the rule's body is
   `*`) and a reply that is the whole reply message are generated, from the
   method itself and with no converter. They took 522 methods to 900 in Go.
@@ -51,6 +51,7 @@ repository. The latest release is `v0.1.1`.
   report.
 - Go writes the query's parameters in the order progenitor does (by its own
   name for each), so the two languages send the same request.
+- A date-time as a parameter (20 more methods).
 - A page of a list beside its count: the one list of the reply message
   takes the one list of the schema (36 more methods). A property of a whole
   reply that no field holds is named in the report.
@@ -63,7 +64,7 @@ repository. The latest release is `v0.1.1`.
 - Not kept in git and not in CI: the document and the SDKs are too large.
 - Not generated yet, by count: 165 replies that do not pair with their
   field; 57 whole replies where no field pairs; 51
-  parameters, mostly date-time; 49 bodies; 29 replies that are a union. A
+  parameters; 49 bodies; 29 replies that are a union. A
   list of values that may each be null is not converted.
 - A Rust message with very many long fields can still pass 200 lines after
   rustfmt; `just github` fails if one does. None does today.
@@ -86,6 +87,12 @@ repository. The latest release is `v0.1.1`.
   type for each body and one kind of success, and its enums are closed, so a
   new word fails a whole reply. `scripts/progenitor.jq` prepares the
   document for it and lists each change.
+- Open: a date-time in a JSON body. For a part of a second, Rust (chrono)
+  writes 3, 6 or 9 digits (`.250Z`) and Go drops trailing zeros (`.25Z`).
+  Both are RFC 3339 for the same instant, and neither SDK lets the bridge
+  choose. No case covers it: one could not pass in both. In the query the
+  two are the same, because Go rewrites the date-times it knows
+  (`bridgex.Times`), and a case checks it.
 - An enum value with no word in the source API answers INVALID_ARGUMENT in
   both, before any call. A case in each example checks it.
 - The plugin does not run rustfmt, so the build does, over the bridge's

@@ -188,7 +188,7 @@ in Go and Rust, the line check and Bazel. `just github` runs the GitHub example.
 | Go output, and the hook into protoc-gen-service (`Handlers()`) | Works, tested |
 | Rust output (progenitor SDK, prost and tonic types) | Works, tested; no hook into protoc-gen-service yet |
 | Bodies that are not one JSON object; date, uuid, email and byte formats | Reported, not converted |
-| GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 936 (Go) and 925 (Rust) methods generated, the rest reported |
+| GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 956 (Go) and 945 (Rust) methods generated, the rest reported |
 | oneOf, allOf, nested resource patterns, OpenAPI 3.1, paging by a cursor | Not supported or not tried |
 | Bazel: the plugin and its tests | Works; ready for the BCR, not published; no rule that runs the plugin |
 | Cache, database, events, MCP and Code Mode | Later layers, through protoc-gen-service |
