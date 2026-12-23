@@ -29,7 +29,7 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | `generate.sh` | Every step, from the document to the code |
 | `bridge.yaml` | The five writes that are switched on, two names, and how the API pages |
 | `skip-go.txt`, `skip-rs.txt` | The operations an SDK generator cannot read, and why |
-| `cases/` | 39 cases: the exact HTTP request and the gRPC reply or code |
+| `cases/` | 40 cases: the exact HTTP request and the gRPC reply or code |
 | `go/`, `rust/` | The module and the crate that hold the generated code, and each language's test |
 
 ## Numbers
@@ -41,7 +41,7 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | Reported, answer UNIMPLEMENTED | 282 | 294 |
 | Operations the SDK generator cannot read | 3 | 42 |
 | Bridge files, none over 200 lines | 618 | 1,110 |
-| Cases that pass | 39 of 39 | 39 of 39 |
+| Cases that pass | 40 of 40 | 40 of 40 |
 
 `bridge.report.md`, written beside the code, has the reason for every method
 that is not generated. The main ones:
