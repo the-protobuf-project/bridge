@@ -6,6 +6,7 @@ writes:
   - github.gists.v1.GistsService.GistsFork
   - github.gists.v1.GistsService.GistsCreateComment
   - github.gists.v1.GistsService.GistsUpdate
+  - github.repos.v1.ReposService.ReposCreateDispatchEvent
 
 # A source property that is not its field's JSON name: a license's "name"
 # became display_name, because name is the resource name in the AIPs.
@@ -19,6 +20,7 @@ ids:
   github.users.v1.UsersSimpleUser: id
   github.users.v1.UsersIssueType: id
   github.repos.v1.SecondaryFullRepository: id
+  github.apps.v1.Integration: id
 
 # The source pages by number: page_size goes out as per_page, a page token is
 # the page's number, and the next one is in the Link header.
