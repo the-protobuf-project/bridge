@@ -1,7 +1,7 @@
 # Progress
 
 `main` is the default branch and the ground truth, in the private
-repository. `feat/bridge`, where the work began, is at the same commit. No tags.
+repository. The first release is `v0.1.0`.
 
 ## Done
 
@@ -15,7 +15,7 @@ repository. `feat/bridge`, where the work began, is at the same commit. No tags.
   `bridge.rs`, that mounts the rest; one shared `bridgex.rs`.
 - Petstore in Rust (`examples/petstore/rust`): the SDK from cargo-progenitor
   0.14.0, protoc-gen-prost and protoc-gen-tonic 0.5.0 through kiln, and a
-  test that runs the same 29 cases through tonic against a local mock.
+  test that runs the same 30 cases through tonic against a local mock.
 - Bazel: the module `tpp_bridge`. `//protoc-gen-bridge` is the plugin, built
   from the crates of Cargo.lock; its test runs the unit tests and the golden
   cases with the kiln 0.3.0 release binary, pinned by sha256. `e2e/` is a
@@ -23,7 +23,7 @@ repository. `feat/bridge`, where the work began, is at the same commit. No tags.
 - Petstore example (`examples/petstore`): the SDK from oapi-codegen v2.9.0,
   the protos from onramp, the bridge, and a test that runs the generated
   server against a local mock of the source API.
-- 29 shared cases (`examples/petstore/cases`): the exact HTTP request and
+- 30 shared cases (`examples/petstore/cases`): the exact HTTP request and
   the gRPC reply or code. They cover 400, 401, 403, 404, 409, 422, 429, 500,
   503, 504, a timeout, an empty page, null against missing, an unknown enum
   value, large integers, a date-time, and writes on and off.
@@ -40,7 +40,7 @@ repository. `feat/bridge`, where the work began, is at the same commit. No tags.
   `gofmt`, `cargo fmt --check` and `cargo clippy -D warnings` pass; a second
   run is byte-identical. Generated: 900 methods in Go, 889 in Rust. The rest
   are in the report and answer UNIMPLEMENTED.
-- 22 shared cases pass in both languages, against a local mock.
+- 24 shared cases pass in both languages, against a local mock.
 - A body that the request's own fields spread over (the rule's body is
   `*`) and a reply that is the whole reply message are generated, from the
   method itself and with no converter. They took 522 methods to 900 in Go.
@@ -63,9 +63,12 @@ repository. `feat/bridge`, where the work began, is at the same commit. No tags.
 
 ## Where Rust differs from Go
 
-- One request is not the same. A space in a query value is `%20` from the Go
-  SDK and `+` from the Rust SDK (progenitor, through reqwest). The Rust test
-  names the case and checks for exactly `+`; the shared case is unchanged.
+- The query is the same in both, written as a form does: `+` for a space,
+  `*` as it is, `%7E` for `~`. That is what progenitor sends, through
+  reqwest, and cargo-progenitor has no hook to change it; the Go SDK would
+  send `%20`, `%2A` and `~`, so each Go method that has a query passes
+  `bridgex.Query` to the call. A case in each example checks the exact query
+  in both languages, with no exception in either test.
 - The timeout case. tonic answers a caller's deadline itself, with CANCELLED,
   before the bridge can. The Rust test puts the case's limit on the HTTP
   client instead, and the bridge answers DEADLINE_EXCEEDED.
@@ -73,8 +76,8 @@ repository. `feat/bridge`, where the work began, is at the same commit. No tags.
   type for each body and one kind of success, and its enums are closed, so a
   new word fails a whole reply. `scripts/progenitor.jq` prepares the
   document for it and lists each change.
-- An enum value with no word in the source API: Rust answers
-  INVALID_ARGUMENT; Go sends an empty word. Go should do as Rust does.
+- An enum value with no word in the source API answers INVALID_ARGUMENT in
+  both, before any call. A case in each example checks it.
 - The plugin does not run rustfmt, so the build does, over the bridge's
   files. The golden files are as the plugin wrote them.
 - No hook into protoc-gen-service for Rust yet; the bridge implements
@@ -95,9 +98,15 @@ repository. `feat/bridge`, where the work began, is at the same commit. No tags.
 - Publishing to the Bazel Central Registry. What is ready: `.bcr/`,
   `scripts/set-version.sh`, `release_prep.sh` and `release.yaml`, as mcp
   has them; the archive that release_prep.sh writes builds on its own. What
-  it waits for: a public repository, the BCR_PUBLISH_TOKEN secret and the
-  WALLE_BOT variables on this repository, and a tag. The release workflow
-  has not run. The registry's presubmit lists Bazel 9 only; 8 is not tried.
+  it waits for: a public repository, and the BCR_PUBLISH_TOKEN secret and
+  the WALLE_BOT variables on it. The public path of the release workflow has
+  not run. The registry's presubmit lists Bazel 9 only; 8 is not tried.
+- `v0.1.0` was released by hand: bazel-contrib's workflow cannot read a
+  private repository. `release.yaml` now has a job for a private
+  repository (the same tests and archive, no provenance, no BCR). It has
+  not run yet; the next tag is its first run.
+- The GitHub example in CI: it needs onramp, which is a private repository,
+  and both SDKs, which are over a million lines.
 - Release binaries of the plugin (the other plugins use GoReleaser; this one
   is Rust).
 - Paging: page_size and page_token are not sent, and say so in the report.
@@ -111,15 +120,14 @@ repository. `feat/bridge`, where the work began, is at the same commit. No tags.
    `PetId`). kiln-abi's `naming::go_name` gives `PetID`. Reported: kiln
    issue 75.
 2. onramp: a schema with both `name` and `displayName` gives two fields
-   with one JSON name, which kiln rejects. To report with a small example.
+   with one JSON name, which kiln rejects. Reported: onramp issue 15.
 3. Other generators' files pass 200 lines (protoc-gen-go, oapi-codegen,
    protoc-gen-service, progenitor, protoc-gen-prost, protoc-gen-tonic).
    They are exempt from the check by file name.
-4. The local onramp branch `feat/bridge-map` is not used and can go.
+4. The local onramp branch `feat/bridge-map` is not used here. It holds
+   two commits that are not on onramp's main, one of them a fix for item 2;
+   its owner decides whether it goes.
 5. kiln cannot run protoc-gen-tonic as it is: "protoc-gen-tonic inserts into
    petstore/pet/v1/petstore.pet.v1.rs, which kiln does not support". The
    examples pass `tonic.no_include=true`. Reported: kiln issue 74. A proto
    directory that is a symbolic link is kiln issue 76.
-6. Whether the Rust SDK must send `%20` as Go does. progenitor has a hook
-   that can rewrite a request, but only through its macro or a build script,
-   not through cargo-progenitor.

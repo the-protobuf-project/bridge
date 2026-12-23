@@ -9,9 +9,9 @@
   <code>protoc-gen-bridge</code> writes the converters and adapters between a gRPC service and the SDK of the API it answers from.
 </p>
 
-> **Status: not released.** Go and Rust output work and are tested on Petstore
-> with the same cases. There are no tags, packages or Buf Schema Registry
-> module yet: build from a checkout. See [Status](#status).
+> **Status: first release, v0.1.0, in a private repository.** Go and Rust
+> output work and are tested on Petstore with the same cases. There are no
+> packages or Buf Schema Registry module yet. See [Status](#status).
 
 bridge is part of [The Protobuf Project](https://github.com/the-protobuf-project).
 It is a [kiln](https://github.com/the-protobuf-project/kiln) plugin, written
@@ -53,8 +53,8 @@ The plugin is built from a checkout. It needs Rust and
 ```
 
 Under Bazel the module is `tpp_bridge` and the plugin is
-`@tpp_bridge//protoc-gen-bridge`. It is set up for the Bazel Central Registry
-(`.bcr/`, `release.yaml`) but not published: there is no release yet.
+`@tpp_bridge//protoc-gen-bridge`. The first release is `v0.1.0`. It is not on
+the Bazel Central Registry while the repository is private (`.bcr/` is ready).
 
 You bring three things, each made by an existing tool from one OpenAPI
 document: protos that keep the source routes (onramp), the messages and gRPC
@@ -136,10 +136,10 @@ An error never repeats the source's body. The full table is in
 
 The adapter makes one call and does not retry. An integer id is a name such
 as `pets/10`; a name of the wrong form is INVALID_ARGUMENT before any call.
-29 cases in `examples/petstore/cases` check the exact HTTP request and the
+30 cases in `examples/petstore/cases` check the exact HTTP request and the
 gRPC reply or code, against a local mock of the source API. Go and Rust run
-the same files. One request differs: a space in a query value goes out as
-`%20` from the Go SDK and as `+` from the Rust SDK.
+the same files and send the same requests: a query is written as a form
+does (`+` for a space), in both.
 
 ## Configuration
 
