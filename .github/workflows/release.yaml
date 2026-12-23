@@ -12,8 +12,12 @@ name: Release
 # file for the whole sequence). The verify job refuses a tag whose version is
 # not stamped.
 #
-# The repository must be public: the BCR downloads the archive from the
-# release. The BCR pull request comes from walle's machine account
+# While the repository is private, the release-private job makes the release
+# instead: the same tests and the same archive, with no provenance and no
+# BCR, because bazel-contrib's workflow cannot read a private repository.
+#
+# For the BCR the repository must be public: the BCR downloads the archive from
+# the release. The BCR pull request comes from walle's machine account
 # (BCR_PUBLISH_TOKEN secret, WALLE_BOT_NAME and WALLE_BOT_EMAIL variables),
 # which must have signed Google's CLA, as for the project's other modules.
 #
@@ -53,6 +57,7 @@ jobs:
   release:
     name: Release tpp_bridge (bazel-contrib release_ruleset)
     needs: verify
+    if: ${{ !github.event.repository.private }}
     # By tag, not by commit SHA like the other actions: the BCR checks the
     # attestations with slsa-verifier, which accepts a builder only at a tag.
     uses: bazel-contrib/.github/.github/workflows/release_ruleset.yaml@v7.7.0
@@ -68,6 +73,34 @@ jobs:
       contents: write
       id-token: write
       attestations: write
+
+  release-private:
+    name: Release tpp_bridge (private repository)
+    needs: verify
+    if: ${{ github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+      - run: bazel test //... --repo_env=ANDROID_HOME=
+      - run: bazel build //... --repo_env=ANDROID_HOME=
+        working-directory: e2e
+      - name: Write the archive and the notes, and publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          PRIVATE: "true"
+        run: |
+          set -euo pipefail
+          .github/workflows/release_prep.sh "$TAG" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "bridge $TAG" --notes-file "$RUNNER_TEMP/notes.md" \
+            tpp_bridge-*.tar.gz tpp_bridge-*.tar.gz.sha256
 
   bcr-enabled:
     name: Check BCR publishing

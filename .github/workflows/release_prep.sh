@@ -6,6 +6,9 @@
 # tpp_bridge-<version>.tar.gz, which that workflow attests and attaches to
 # the release, and prints the release notes on stdout.
 #
+# With PRIVATE=true the notes are those of a private repository: no BCR and
+# no provenance.
+#
 # Usage: .github/workflows/release_prep.sh v0.2.0
 
 set -euo pipefail
@@ -32,13 +35,48 @@ else
   shasum -a 256 "$ARCHIVE" > "$ARCHIVE.sha256"
 fi
 
+INTRO="\`protoc-gen-bridge\` is a kiln plugin that writes the converters and adapters
+between a gRPC service and the SDK of the REST API it answers from, in Go and
+Rust. It reads kiln's API graph; under protoc and buf it runs kiln, so kiln
+must be installed or \`KILN\` must name it."
+
+if [ "${PRIVATE:-false}" = true ]; then
+  cat <<EOF
+## bridge $TAG
+
+$INTRO
+
+The repository is private, so this release is not on the Bazel Central
+Registry and its archive carries no build provenance.
+
+### Bazel
+
+With access to this repository:
+
+\`\`\`starlark
+bazel_dep(name = "tpp_bridge", version = "$VERSION")
+git_override(
+    module_name = "tpp_bridge",
+    remote = "https://github.com/$REPO.git",
+    tag = "$TAG",
+)
+\`\`\`
+
+\`@tpp_bridge//protoc-gen-bridge\` is the plugin.
+
+### Cargo
+
+\`\`\`sh
+cargo install --git https://github.com/$REPO --tag $TAG protoc-gen-bridge
+\`\`\`
+EOF
+  exit 0
+fi
+
 cat <<EOF
 ## bridge $TAG
 
-\`protoc-gen-bridge\` is a kiln plugin that writes the converters and adapters
-between a gRPC service and the SDK of the REST API it answers from, in Go and
-Rust. It reads kiln's API graph; under protoc and buf it runs kiln, so kiln
-must be installed or \`KILN\` must name it.
+$INTRO
 
 ### Bazel
 
