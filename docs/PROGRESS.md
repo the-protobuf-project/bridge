@@ -28,7 +28,7 @@ repository. The latest release is `v0.1.1`.
   503, 504, a timeout, an empty page, null against missing, an unknown enum
   value, large integers, a date-time, and writes on and off.
 - Checks that pass: `cargo fmt --check`, `cargo clippy -D warnings`,
-  `cargo test`, `kiln plugin test` (a Go and a Rust case), `gofmt -l`,
+  `cargo test`, `kiln plugin test` (two Go and two Rust cases), `gofmt -l`,
   `go vet`, `go test`; on the generated Rust `cargo fmt --check`,
   `cargo clippy -D warnings`, `cargo test`; a second run that is
   byte-identical; `scripts/check-lines.sh`.
@@ -38,9 +38,9 @@ repository. The latest release is `v0.1.1`.
 - The whole document, 1,307 operations: onramp writes 46 packages and 641
   proto files; both SDKs, the protos' code and the bridge compile; `go vet`,
   `gofmt`, `cargo fmt --check` and `cargo clippy -D warnings` pass; a second
-  run is byte-identical. Generated: 956 methods in Go, 945 in Rust. The rest
+  run is byte-identical. Generated: 1,025 methods in Go, 1,013 in Rust. The rest
   are in the report and answer UNIMPLEMENTED.
-- 30 shared cases pass in both languages, against a local mock.
+- 39 shared cases pass in both languages, against a local mock.
 - A body that the request's own fields spread over (the rule's body is
   `*`) and a reply that is the whole reply message are generated, from the
   method itself and with no converter. They took 522 methods to 900 in Go.
@@ -62,10 +62,14 @@ repository. The latest release is `v0.1.1`.
   parts (one macro a file, the last writes tonic's impl); a long list of
   Rust files, split over index files.
 - Not kept in git and not in CI: the document and the SDKs are too large.
-- Not generated yet, by count: 165 replies that do not pair with their
-  field; 57 whole replies where no field pairs; 51
-  parameters; 49 bodies; 29 replies that are a union. A
-  list of values that may each be null is not converted.
+- Three more shapes of reply: one property of the reply named as its body;
+  an object or a list of objects written in place, which the method reads
+  field by field; a resource sent whole where the field holds its name,
+  made from its id. 69 more methods in Go, 68 in Rust.
+- Not generated yet, by count: 59 whole replies where no field pairs; 53
+  bodies; 46 replies that are a union, a map or a `google.protobuf.Value`;
+  44 resources sent whole whose name has more than one variable or that may
+  be null; 29 replies that are a union as a whole; 28 parameters.
 - A Rust message with very many long fields can still pass 200 lines after
   rustfmt; `just github` fails if one does. None does today.
 - A property `name` that is not an id is `display_name` in the protos, with
