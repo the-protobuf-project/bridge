@@ -40,7 +40,7 @@ repository. The latest release is `v0.1.1`.
   `gofmt`, `cargo fmt --check` and `cargo clippy -D warnings` pass; a second
   run is byte-identical. Generated: 1,025 methods in Go, 1,013 in Rust. The rest
   are in the report and answer UNIMPLEMENTED.
-- 39 shared cases pass in both languages, against a local mock.
+- 40 shared cases pass in both languages, against a local mock.
 - A body that the request's own fields spread over (the rule's body is
   `*`) and a reply that is the whole reply message are generated, from the
   method itself and with no converter. They took 522 methods to 900 in Go.
@@ -91,6 +91,8 @@ repository. The latest release is `v0.1.1`.
   type for each body and one kind of success, and its enums are closed, so a
   new word fails a whole reply. `scripts/progenitor.jq` prepares the
   document for it and lists each change.
+- A number with no format is 64 bits in both: the document is prepared so
+  that oapi-codegen does not use float32, and a case checks 0.008.
 - Open: a date-time in a JSON body. For a part of a second, Rust (chrono)
   writes 3, 6 or 9 digits (`.250Z`) and Go drops trailing zeros (`.25Z`).
   Both are RFC 3339 for the same instant, and neither SDK lets the bridge
