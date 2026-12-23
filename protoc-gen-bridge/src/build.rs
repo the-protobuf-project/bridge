@@ -6,7 +6,7 @@
 
 use crate::config::Config;
 use crate::convert::Messages;
-use crate::model::{Home, Kind, Op, Service, Shape};
+use crate::model::{Kind, Op, Service, Shape};
 use crate::pair::{Pairer, short};
 use kiln_abi::factsv1::{Name, Node};
 use kiln_abi::irv1;
@@ -121,16 +121,14 @@ impl Builder<'_, '_> {
                 op.unsent.push(format!("parameter {}", p.name));
                 continue;
             };
-            let home = Home::Param(op.id.clone(), p.name.clone());
-            let token = self.token(field, p);
-            let paged = token.is_some();
-            let pair = token.unwrap_or_else(|| {
-                self.pairer
-                    .pair(field, &p.name, &p.schema, p.required, home)
-            });
+            let (pair, paged) = self.param(field, p, &op.id);
             let plain = matches!(
                 pair.kind,
-                Kind::Scalar { .. } | Kind::Enum { .. } | Kind::Timestamp
+                Kind::Scalar { .. }
+                    | Kind::Enum { .. }
+                    | Kind::Timestamp
+                    | Kind::Either { .. }
+                    | Kind::Date
             );
             let simple = (paged || plain) && pair.shape != Shape::Map;
             if !simple || (p.place == "path" && pair.shape != Shape::One) {
@@ -151,12 +149,19 @@ impl Builder<'_, '_> {
         (op.status, op.reply) = self.reply(rule, output, &source, op)?;
         self.next(output, op);
         match (&source.body, rule.body.as_str()) {
-            (Some(schema), "*") => op.spread = Some(self.spread(input, schema, &op.id, &used)?),
-            _ => op.body = self.body(rule, input, &source, &op.id)?,
+            (Some(schema), "*") => {
+                op.spread = Some(self.spread(input, schema, &op.id, &used, "request field")?)
+            }
+            _ => op.body = self.body(rule, input, &source, op)?,
         }
         used.extend(op.body.iter().map(|b| b.field.as_str()));
-        let spread = op.spread.iter().flat_map(|s| s.fields.iter());
-        used.extend(spread.map(|p| p.field.as_str()));
+        match &op.spread {
+            Some(s) if !s.field.is_empty() => {
+                used.insert(s.field.as_str());
+            }
+            Some(s) => used.extend(s.fields.iter().map(|p| p.field.as_str())),
+            None => {}
+        }
         op.unsent.extend(
             input
                 .fields

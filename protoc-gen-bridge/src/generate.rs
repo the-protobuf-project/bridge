@@ -5,7 +5,7 @@
 //! document, builds the model, and writes it in the language asked for.
 
 use crate::build::Builder;
-use crate::goexpr::Target;
+use crate::goscope::Target;
 use crate::model::Model;
 use crate::pair::Pairer;
 use crate::{config, convert, enums, gopath, gotype, names, pack, params, render, spec};

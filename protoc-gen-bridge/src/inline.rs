@@ -55,7 +55,7 @@ impl Builder<'_, '_> {
 
     /// The pair of field and the schema of the reply, or of its property
     /// source when that is not "".
-    fn place(
+    pub fn place(
         &mut self,
         field: &irv1::Field,
         schema: &Schema,

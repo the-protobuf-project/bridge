@@ -5,6 +5,8 @@
 //! with a schema of the source API. It names nothing of any language or SDK
 //! generator; a renderer adds those names.
 
+pub use crate::kind::{Home, Kind};
+
 /// Everything the plugin generates from, for all files.
 #[derive(Debug, Default)]
 pub struct Model {
@@ -64,9 +66,9 @@ pub struct Op {
     pub inline: Option<Converter>,
     /// The name in components of a reply that is a list of such objects.
     pub list: String,
-    /// A reply field that names resources the source sends whole: the one
+    /// Reply fields that name resources the source sends whole: the one
     /// property read from each, and what each is.
-    pub named: Option<(String, String)>,
+    pub named: Vec<(String, String)>,
     /// The parameter whose value in the Link header is next_page_token.
     pub next: Option<String>,
     /// A body that the request's own fields spread over.
@@ -78,6 +80,10 @@ pub struct Op {
 pub struct Spread {
     /// The body's schema in components, or "" for one written in place.
     pub schema: String,
+    /// The request field whose message the body spreads over, and that
+    /// message; both "" for the request itself.
+    pub field: String,
+    pub message: String,
     pub fields: Vec<Pair>,
     /// The properties that no field fills; none of them is required.
     pub spare: Vec<String>,
@@ -103,6 +109,9 @@ pub struct Pair {
     /// Whether the source marks the property read-only or write-only:
     /// oapi-codegen then holds it by pointer, required or not.
     pub guarded: bool,
+    /// Whether each value of a list may be null. Only a list of names made
+    /// from whole resources has it: a null reads as an empty name.
+    pub holes: bool,
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -111,46 +120,6 @@ pub enum Shape {
     One,
     List,
     Map,
-}
-
-/// What one value is, on both sides.
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub enum Kind {
-    /// A proto scalar type and the source's type and format.
-    Scalar {
-        proto: String,
-        source: String,
-        format: String,
-    },
-    /// A proto enum, and where the source declares its values.
-    Enum { name: String, home: Home },
-    /// A message and the named schema it pairs with.
-    Message { name: String, schema: String },
-    /// google.protobuf.Timestamp and a date-time string.
-    Timestamp,
-    /// A resource name such as "pets/10", whose source is the id alone. With
-    /// no prefix it is a page token, whose source is the page's number.
-    Id {
-        prefix: String,
-        source: String,
-        format: String,
-        /// The property of an object that holds the id, where the source
-        /// sends the whole resource; empty when the value is the id itself.
-        property: String,
-    },
-    #[default]
-    Unsupported,
-}
-
-/// Where the source document declares an enum.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Home {
-    /// A schema of its own, by name.
-    Schema(String),
-    /// A property of a named schema.
-    Property(String, String),
-    /// A parameter of an operation, by operationId.
-    Param(String, String),
 }
 
 /// How to turn a message into the schema it pairs with, and back.

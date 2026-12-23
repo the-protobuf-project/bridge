@@ -8,6 +8,12 @@
 {{ f.pad }}	}
 {%- when Layout::List %}
 {{ f.pad }}	for _, v := range {{ f.src }} {
+{%- if !f.null.is_empty() %}
+{{ f.pad }}		if v == nil {
+{{ f.pad }}			{{ f.dst }} = append({{ f.dst }}, {{ f.null }})
+{{ f.pad }}			continue
+{{ f.pad }}		}
+{%- endif %}
 {{ f.pad }}		{{ f.dst }} = append({{ f.dst }}, {{ f.expr }})
 {{ f.pad }}	}
 {%- when Layout::Map %}

@@ -70,6 +70,16 @@ pub fn id<T: std::str::FromStr>(prefix: &str, name: &str) -> Result<T, Status> {
         .ok_or_else(|| Status::invalid_argument(format!("{name:?} is not a name that starts with {prefix}")))
 }
 
+/// A date of the protos as the SDK's type for a date. A date with no year,
+/// month or day, or one that is not in the calendar, is refused.
+pub fn day(year: i32, month: i32, day: i32) -> Result<chrono::NaiveDate, Status> {
+    let bad = || Status::invalid_argument(format!("{year:04}-{month:02}-{day:02} is not a date"));
+    let (m, d) = (u32::try_from(month).map_err(|_| bad())?, u32::try_from(day).map_err(|_| bad())?);
+    chrono::NaiveDate::from_ymd_opt(year, m, d)
+        .filter(|_| (1..=9999).contains(&year))
+        .ok_or_else(bad)
+}
+
 /// The id at the end of a resource name, as text.
 pub fn id_text(prefix: &str, name: &str) -> String {
     name.strip_prefix(prefix).unwrap_or(name).to_owned()

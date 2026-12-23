@@ -1,85 +1,15 @@
 // Copyright 2026 The Protobuf Project authors.
 // SPDX-License-Identifier: Apache-2.0
 
-//! Go expressions that convert one value between the protos and the SDK,
-//! and the imports they need.
+//! Go expressions that convert one value between the protos and the SDK.
 
-use crate::gonames::{pb_scalar, sdk, sdk_enum, sdk_scalar};
-use crate::gotype::GoTypes;
+use crate::gonames::{pb_scalar, sdk, sdk_enum, sdk_param, sdk_scalar};
+use crate::goscope::Scope;
 use crate::model::Kind;
-use std::collections::BTreeSet;
 
 type Res<T> = Result<T, String>;
 
-/// What a run generates against.
-pub struct Target<'a> {
-    pub types: &'a GoTypes,
-    /// The import path of the SDK.
-    pub sdk: &'a str,
-    /// The import path of the shared helpers package, bridgex.
-    pub helpers: &'a str,
-    /// The Go module of protoc-gen-service's output, or "" for none.
-    pub service: &'a str,
-}
-
-/// The Go file being written: its proto file, and what it imports so far.
-pub struct Scope<'a> {
-    pub types: &'a GoTypes,
-    pub file: &'a str,
-    sdk: &'a str,
-    helpers: &'a str,
-    /// Import path and alias ("" for none).
-    pub imports: BTreeSet<(String, String)>,
-}
-
-impl<'a> Scope<'a> {
-    pub fn new(t: &Target<'a>, file: &'a str) -> Self {
-        Scope {
-            types: t.types,
-            file,
-            sdk: t.sdk,
-            helpers: t.helpers,
-            imports: BTreeSet::new(),
-        }
-    }
-
-    /// A function of the shared helpers package, qualified.
-    pub fn helper(&mut self, name: &str) -> String {
-        self.import(self.helpers, "");
-        format!("bridgex.{name}")
-    }
-
-    /// The name that a message's or an enum's converters start with,
-    /// qualified when they are in another bridge package than this file.
-    pub fn conv(&mut self, full: &str) -> Res<String> {
-        let (file, ident) = self.types.ident(full)?;
-        let (here, there) = (self.types.bridge(self.file)?, self.types.bridge(file)?);
-        if here.path == there.path {
-            return Ok(ident.to_owned());
-        }
-        self.import(&there.path, "");
-        Ok(format!("{}.{ident}", there.name))
-    }
-
-    pub fn import(&mut self, path: &str, alias: &str) {
-        self.imports.insert((path.to_owned(), alias.to_owned()));
-    }
-
-    /// A type of the SDK, qualified by its package: the last part of its path.
-    pub fn sdk_type(&mut self, name: &str) -> String {
-        self.import(self.sdk, "");
-        format!("{}.{name}", self.sdk.rsplit('/').next().unwrap_or_default())
-    }
-
-    /// The Go name of a message or an enum, qualified by its package.
-    pub fn pb(&mut self, full: &str) -> Res<String> {
-        let (file, ident) = self.types.ident(full)?;
-        let there = self.types.package(file)?;
-        let (path, name) = (there.path.clone(), there.name.clone());
-        self.import(&path, "");
-        Ok(format!("{name}.{ident}"))
-    }
-
+impl Scope<'_> {
     /// The SDK's Go type of one value of this kind.
     pub fn sdk_kind(&mut self, kind: &Kind) -> String {
         match kind {
@@ -92,6 +22,16 @@ impl<'a> Scope<'a> {
                 self.import("time", "");
                 "time.Time".into()
             }
+            Kind::Date => {
+                self.import("github.com/oapi-codegen/runtime/types", "");
+                "types.Date".into()
+            }
+            Kind::Either {
+                op,
+                param,
+                component,
+                ..
+            } => self.sdk_type(&sdk_param(op, param, component)),
             Kind::Unsupported => "any".into(),
         }
     }
@@ -140,6 +80,9 @@ impl<'a> Scope<'a> {
                 self.import("fmt", "");
                 format!("{prefix:?} + fmt.Sprint({x})")
             }
+            Kind::Either { .. } | Kind::Date => {
+                return Err("a union or a date is never read".into());
+            }
             Kind::Unsupported => {
                 return Err("a value that does not pair reached the renderer".into());
             }
@@ -167,6 +110,11 @@ impl<'a> Scope<'a> {
             }
             Kind::Message { name, .. } => (format!("{}ToSDK({x})", self.conv(name)?), true),
             Kind::Timestamp => (format!("{x}.AsTime()"), false),
+            Kind::Date => {
+                let (day, ty) = (self.helper("Day"), self.sdk_kind(kind));
+                let parts = format!("{x}.GetYear(), {x}.GetMonth(), {x}.GetDay()");
+                (format!("{day}[{ty}]({parts})"), true)
+            }
             Kind::Id { property, .. } if !property.is_empty() => {
                 return Err("a name made from a whole resource is never written".into());
             }
@@ -186,6 +134,11 @@ impl<'a> Scope<'a> {
             Kind::Id { prefix, .. } => {
                 self.import("strings", "");
                 (format!("strings.TrimPrefix({x}, {prefix:?})"), false)
+            }
+            Kind::Either { branch, .. } => {
+                let (either, ty) = (self.helper("Either"), self.sdk_kind(kind));
+                let from = ty.rsplit('.').next().unwrap_or_default();
+                (format!("{either}({x}, (*{ty}).From{from}{branch})"), true)
             }
             Kind::Unsupported => {
                 return Err("a value that does not pair reached the renderer".into());

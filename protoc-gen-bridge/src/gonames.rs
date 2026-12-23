@@ -95,6 +95,15 @@ pub fn sdk_enum(home: &Home) -> String {
     }
 }
 
+/// The SDK's type of a parameter: the type of its name in components, or
+/// else the operation's type for it.
+pub fn sdk_param(op: &str, param: &str, component: &str) -> String {
+    match component {
+        "" => format!("{}Params{}", sdk(op), sdk(param)),
+        name => sdk(name),
+    }
+}
+
 /// The Go type of a scalar of the source API, as oapi-codegen writes it.
 pub fn sdk_scalar(kind: &str, format: &str) -> &'static str {
     match (kind, format) {
@@ -128,7 +137,7 @@ pub fn is_set(kind: &Kind, x: &str) -> String {
         Kind::Scalar { proto, .. } if proto == "bool" => x.to_owned(),
         Kind::Scalar { proto, .. } if proto != "string" => format!("{x} != 0"),
         Kind::Enum { .. } => format!("{x} != 0"),
-        Kind::Message { .. } | Kind::Timestamp => format!("{x} != nil"),
+        Kind::Message { .. } | Kind::Timestamp | Kind::Date => format!("{x} != nil"),
         _ => format!("{x} != \"\""),
     }
 }

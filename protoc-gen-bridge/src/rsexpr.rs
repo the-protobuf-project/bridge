@@ -42,7 +42,7 @@ impl Conv {
 /// Whether prost holds the field of this pair in an Option.
 fn optional(p: &Pair) -> bool {
     p.shape == Shape::One
-        && (p.presence || matches!(p.kind, Kind::Message { .. } | Kind::Timestamp))
+        && (p.presence || matches!(p.kind, Kind::Message { .. } | Kind::Timestamp | Kind::Date))
 }
 
 /// The proto value of one SDK value.
@@ -66,6 +66,9 @@ pub fn from(types: &GoTypes, kind: &Kind) -> Res<Conv> {
             sdk_field(property)
         )),
         Kind::Id { prefix, .. } => Conv::Body(format!("bridgex::name({prefix:?}, x)")),
+        Kind::Either { .. } | Kind::Date => {
+            return Err("a union or a date is never read".into());
+        }
         Kind::Unsupported => return Err("a value that does not pair reached the renderer".into()),
     })
 }
@@ -88,6 +91,10 @@ pub fn to(types: &GoTypes, kind: &Kind) -> Res<(Conv, bool)> {
         ),
         Kind::Message { name, .. } => (Conv::Call(format!("{}_to_sdk", conv(types, name)?)), true),
         Kind::Timestamp => (Conv::Call("bridgex::datetime".into()), true),
+        Kind::Date => (
+            Conv::Body("bridgex::day(x.year, x.month, x.day)".into()),
+            true,
+        ),
         Kind::Id { property, .. } if !property.is_empty() => {
             return Err("a name made from a whole resource is never written".into());
         }
@@ -101,6 +108,7 @@ pub fn to(types: &GoTypes, kind: &Kind) -> Res<(Conv, bool)> {
             Conv::Body(format!("bridgex::id_text({prefix:?}, &x)")),
             false,
         ),
+        Kind::Either { .. } => return Err("the method writes a union itself".into()),
         Kind::Unsupported => return Err("a value that does not pair reached the renderer".into()),
     })
 }
@@ -128,6 +136,11 @@ pub fn read(types: &GoTypes, p: &Pair, src: &str, always: bool) -> Res<String> {
             format!("bridgex::word({src}, {}_from_sdk)", conv(types, name)?)
         }
         (Shape::One, false, false) => format!("{src}{}.unwrap_or_default()", c.map()),
+        // A null in the list reads as the value's default.
+        (Shape::List, ..) if p.holes => format!(
+            "{src}.into_iter().map(|x| x{}.unwrap_or_default()).collect()",
+            c.map()
+        ),
         (Shape::List, ..) if matches!(c, Conv::Same) => src.to_owned(),
         (Shape::List, ..) => format!("{src}.into_iter(){}.collect()", c.map()),
         (Shape::Map, ..) if matches!(c, Conv::Same) => src.to_owned(),

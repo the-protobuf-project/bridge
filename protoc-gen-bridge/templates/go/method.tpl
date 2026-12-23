@@ -23,6 +23,12 @@ func (b *{{ service }}Bridge) {{ op.name }}(ctx context.Context, req *{{ input }
 		return nil, err
 	}
 {%- endif %}
+{%- if let Some((get, ty)) = message %}
+	msg := {{ get }}
+	if msg == nil {
+		msg = &{{ ty }}{}
+	}
+{%- endif %}
 {%- if let Some((ty, list)) = spread %}
 	var body {{ ty }}
 {%- for f in list %}{% call fields::to(f) %}{% endcall %}{% endfor %}

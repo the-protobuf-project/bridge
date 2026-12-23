@@ -68,6 +68,7 @@ impl Pairer<'_> {
             presence: field.cardinality == "optional",
             nullable: s.nullable,
             guarded,
+            holes: false,
         }
     }
 

@@ -4,8 +4,8 @@
 //! Lays out one pair as the Go statements that copy it, in each direction.
 //! The templates print a Field; they decide nothing.
 
-use crate::goexpr::Scope;
 use crate::gonames::{is_set, pb};
+use crate::goscope::Scope;
 use crate::model::{Kind, Pair, Shape};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,8 +36,10 @@ pub struct Field {
     pub amp: &'static str,
     /// The statement that gives up, such as "return nil, err".
     pub fail: &'static str,
-    /// Reading from the SDK: the indent of each line past the first tab.
+    /// Reading from the SDK: the indent of each line past the first tab, and
+    /// in a list whose values may be null, what a null reads as.
     pub pad: &'static str,
+    pub null: &'static str,
 }
 
 /// Reads the SDK expression src (a pointer unless the pair is required)
@@ -57,10 +59,12 @@ pub fn from(scope: &mut Scope, p: &Pair, out: &str, src: &str) -> Result<Field, 
         amp: "",
         fail: "",
         pad: "",
+        null: "",
     };
     // A proto field that tells unset from zero is a pointer in Go, unless
     // it is a message, which is one already.
-    let pointer = p.presence && !matches!(p.kind, Kind::Message { .. } | Kind::Timestamp);
+    let pointer =
+        p.presence && !matches!(p.kind, Kind::Message { .. } | Kind::Timestamp | Kind::Date);
     match (p.shape, p.required && !p.guarded) {
         (Shape::One, true) => f.expr = scope.from(&p.kind, src, None)?,
         (Shape::One, false) => {
@@ -74,6 +78,9 @@ pub fn from(scope: &mut Scope, p: &Pair, out: &str, src: &str) -> Result<Field, 
                 Layout::Map
             };
             f.expr = scope.from(&p.kind, "v", None)?;
+            if p.holes {
+                f.null = "\"\"";
+            }
             if shape == Shape::Map {
                 f.make = format!("map[string]{}", scope.pb_kind(&p.kind)?);
             }
@@ -110,6 +117,7 @@ pub fn to(
         amp: "",
         fail,
         pad: "",
+        null: "",
     };
     match (p.shape, p.required && !p.guarded) {
         (Shape::One, required) => {

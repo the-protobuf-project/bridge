@@ -47,7 +47,7 @@ fn by_ref(p: &Pair) -> bool {
 fn local(source: &str) -> String {
     let name = sdk_field(source);
     match name.as_str() {
-        "client" | "req" | "r" | "v" | "body" => format!("{name}_"),
+        "client" | "req" | "r" | "v" | "body" | "msg" => format!("{name}_"),
         _ => name,
     }
 }
@@ -62,9 +62,16 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
     let (mut lets, mut args) = (Vec::new(), Vec::new());
     for a in &op.args {
         let name = local(&a.source);
+        let src = format!("req.{}", rust_ident(&a.field));
         lets.push((
             name.clone(),
-            write(types, a, &format!("req.{}", rust_ident(&a.field)), true)?,
+            match &a.kind {
+                Kind::Either { op, param, .. } => {
+                    let ty = sdk_type(&format!("{op} {param}"));
+                    format!("{}::types::{ty}::String({src})", target.sdk)
+                }
+                _ => write(types, a, &src, true)?,
+            },
         ));
         args.push(if by_ref(a) { format!("&{name}") } else { name });
     }
@@ -83,18 +90,19 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
             continue;
         };
         let name = local(&p.source);
-        lets.push((
-            name.clone(),
-            write(
-                types,
-                p,
-                &format!("req.{}", rust_ident(&p.field)),
-                p.required,
-            )?,
-        ));
+        let src = format!("req.{}", rust_ident(&p.field));
+        let value = write(types, p, &src, p.required)?;
+        // A list that is converted needs its type, which a reference hides.
+        let typed = match p.shape {
+            Shape::List if value != src => format!("{name}: Vec<_>"),
+            _ => name.clone(),
+        };
+        lets.push((typed, value));
         args.push(match (p.required, by_ref(p), p.shape) {
             (true, true, _) => format!("&{name}"),
-            (false, true, Shape::One) if p.kind == Kind::Timestamp => format!("{name}.as_ref()"),
+            (false, true, Shape::One) if matches!(p.kind, Kind::Timestamp | Kind::Date) => {
+                format!("{name}.as_ref()")
+            }
             (false, true, Shape::One) => format!("{name}.as_deref()"),
             (false, true, _) => format!("Some(&{name}).filter(|x| !x.is_empty())"),
             (_, false, _) => name,
@@ -112,12 +120,21 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
             "" => format!("{}Body", sdk_type(&op.id)),
             schema => sdk_type(schema),
         };
+        // A body spread over one field's message reads it, or its default.
+        let recv = match s.field.as_str() {
+            "" => "req",
+            field => {
+                let get = format!("req.{}.unwrap_or_default()", rust_ident(field));
+                lets.push(("msg".to_owned(), get));
+                "msg"
+            }
+        };
         let mut body = format!("{}::types::{name} {{\n", target.sdk);
         for p in &s.fields {
             let value = write(
                 types,
                 p,
-                &format!("req.{}", rust_ident(&p.field)),
+                &format!("{recv}.{}", rust_ident(&p.field)),
                 p.required,
             )?;
             body += &format!("{}: {value},\n", sdk_field(&p.source));

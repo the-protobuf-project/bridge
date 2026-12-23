@@ -20,9 +20,9 @@ What protoc-gen-bridge generated, and what it left out and why.
 - {{ op.name }} does not read the property {{ u }}.
 {%- endfor %}{% if let Some(c) = op.inline %}{% for k in c.skipped %}
 - {{ op.name }} does not convert, in its reply's {{ c.message }}: {{ k }}.
-{%- endfor %}{% endif %}{% if let Some((property, what)) = op.named %}
+{%- endfor %}{% endif %}{% for (property, what) in op.named %}
 - {{ op.name }} reads only the property {{ property }} of each {{ what }} in its reply, for the resource name.
-{%- endif %}{% endif %}{% endfor %}
+{%- endfor %}{% endif %}{% endfor %}
 {% endfor %}
 A method that is generated and not switched on changes data and is not
 listed under writes in bridge.yaml; it returns PERMISSION_DENIED.

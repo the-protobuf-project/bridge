@@ -38,7 +38,7 @@ impl Builder<'_, '_> {
             return None;
         }
         let what = if name.is_empty() { "object" } else { name };
-        let id = self.id(&reference.type_, shape, object).map_err(|why| {
+        let id = self.id(&reference.type_, object).map_err(|why| {
             format!(
                 "its reply sends each {what} whole, and the field {} holds its name: {why}",
                 short(&field.node.name)
@@ -57,7 +57,7 @@ impl Builder<'_, '_> {
         else {
             return None;
         };
-        op.named = Some((id.source.clone(), what.to_owned()));
+        op.named.push((id.source.clone(), what.to_owned()));
         Some(Ok(Pair {
             field: short(&field.node.name).to_owned(),
             shape,
@@ -69,16 +69,14 @@ impl Builder<'_, '_> {
             },
             presence: field.cardinality == "optional",
             nullable: s.nullable,
+            holes: shape == Shape::List && object.nullable,
             ..Pair::default()
         }))
     }
 
     /// The property of object that holds the id of the resource of type
     /// kind, by the rules of a resource's own name.
-    fn id(&self, kind: &str, shape: Shape, object: &Schema) -> Result<Pair, String> {
-        if shape == Shape::List && object.nullable {
-            return Err("each may be null".into());
-        }
+    fn id(&self, kind: &str, object: &Schema) -> Result<Pair, String> {
         let (message, pattern) = self
             .pairer
             .resources

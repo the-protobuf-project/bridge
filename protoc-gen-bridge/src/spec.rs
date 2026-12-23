@@ -42,6 +42,9 @@ pub struct Param {
     pub required: bool,
     #[serde(default)]
     pub schema: Schema,
+    /// Its name in components, or "" for one written in place.
+    #[serde(skip)]
+    pub component: String,
 }
 
 /// A request body or a reply: its schema for each media type.
@@ -117,12 +120,13 @@ impl Spec {
     fn finish(&self, shared: Vec<Param>, op: RawOp) -> Operation {
         let mut params: Vec<Param> = Vec::new();
         for p in shared.into_iter().chain(op.parameters) {
-            let p = self
-                .components
-                .parameters
-                .get(tail(&p.reference))
-                .cloned()
-                .unwrap_or(p);
+            let p = match self.components.parameters.get(tail(&p.reference)) {
+                Some(c) if !p.reference.is_empty() => Param {
+                    component: tail(&p.reference).to_owned(),
+                    ..c.clone()
+                },
+                _ => p,
+            };
             params.retain(|q| {
                 (q.name.as_str(), q.place.as_str()) != (p.name.as_str(), p.place.as_str())
             });

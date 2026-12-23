@@ -4,9 +4,9 @@
 //! Renders the model as Go: one template for each job, and files packed so
 //! that none passes the line limit.
 
-use crate::goexpr::{Scope, Target};
 use crate::gofield::{self, Field, Layout};
 use crate::gonames::sdk;
+use crate::goscope::{Scope, Target};
 use crate::model::{Converter, Enum, Model, Rename, Service};
 use crate::pair::short;
 use askama::Template;

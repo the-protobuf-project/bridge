@@ -6,7 +6,7 @@
 //! fields spread over (the rule's body is "*").
 
 use crate::build::Builder;
-use crate::model::{Home, Kind, Op, Pair, Shape, Spread};
+use crate::model::{Home, Kind, Op, Pair, Spread};
 use crate::pair::short;
 use crate::schema::Schema;
 use kiln_abi::irv1;
@@ -15,15 +15,18 @@ use std::collections::BTreeSet;
 impl Builder<'_, '_> {
     /// The fields of m that pair with a property of the object schema, by
     /// JSON name, and the fields whose property is of a type that does not
-    /// pair. skip names the fields that go elsewhere.
+    /// pair. skip names the fields that go elsewhere. For a reply, op is the
+    /// method, and a field may name a resource that the source sends whole;
+    /// the last string is why the first such field does not.
     fn fields(
         &mut self,
         m: &irv1::Message,
         s: &Schema,
         key: &str,
         skip: &BTreeSet<&str>,
-    ) -> (Vec<Pair>, Vec<String>) {
-        let (mut pairs, mut not) = (Vec::new(), Vec::new());
+        mut op: Option<&mut Op>,
+    ) -> (Vec<Pair>, Vec<String>, Option<String>) {
+        let (mut pairs, mut not, mut why) = (Vec::new(), Vec::new(), None);
         for f in &m.fields {
             let name = short(&f.node.name);
             let source = self.cfg.fields.get(&f.node.name).unwrap_or(&f.json_name);
@@ -33,81 +36,88 @@ impl Builder<'_, '_> {
             let home = Home::Property(key.to_owned(), source.clone());
             let required = s.required.iter().any(|r| r == source);
             let pair = self.pairer.pair(f, source, property, required, home);
-            if pair.kind == Kind::Unsupported {
-                not.push(name.to_owned());
-            } else {
+            if pair.kind != Kind::Unsupported {
                 pairs.push(pair);
+                continue;
+            }
+            let named = op.as_deref_mut().and_then(|op| self.named(f, property, op));
+            match named {
+                Some(Ok(p)) => pairs.push(within(p, source, required)),
+                Some(Err(e)) => {
+                    why.get_or_insert(e);
+                    not.push(name.to_owned());
+                }
+                None => not.push(name.to_owned()),
             }
         }
-        (pairs, not)
+        (pairs, not, why)
     }
 
     /// A reply that is the whole reply message: writes to op its properties
-    /// by field, the fields not filled, and the properties not read.
+    /// by field, the fields not filled, and the properties not read. A page
+    /// whose list holds objects written in place is read as the reply field,
+    /// which this returns.
     pub fn whole(
         &mut self,
         output: &irv1::Message,
         schema: &Schema,
         op: &mut Op,
-    ) -> Result<(), String> {
+    ) -> Result<Option<Pair>, String> {
         let (name, s) = self.pairer.spec.resolve(schema);
         let (key, s) = (anchor(name, &op.id, "reply"), s.clone());
         if s.properties.is_empty() || s.nullable {
             return Err("its reply is the whole message, and is not a plain object".into());
         }
-        let (mut pairs, not) = self.fields(output, &s, &key, &BTreeSet::new());
+        let (mut pairs, mut not, why) =
+            self.fields(output, &s, &key, &BTreeSet::new(), Some(&mut *op));
+        let mut reply = None;
         if pairs.is_empty() {
-            pairs.extend(self.page(output, &s, &key));
+            match self.page(output, &s, &key, op).transpose()? {
+                Some(p) if op.inline.is_some() => reply = Some(p),
+                Some(p) => pairs.push(p),
+                None => {}
+            }
         }
-        if pairs.is_empty() {
-            return Err("its reply is the whole message, and no field pairs with it".into());
+        if pairs.is_empty() && reply.is_none() {
+            return Err(why.unwrap_or_else(|| {
+                "its reply is the whole message, and no field pairs with it".into()
+            }));
         }
-        let read = |p: &str| pairs.iter().any(|f| f.source == p);
+        let read = |p: &str| pairs.iter().chain(reply.iter()).any(|f| f.source == p);
         op.dropped = s.properties.keys().filter(|p| !read(p)).cloned().collect();
+        not.retain(|f| !pairs.iter().chain(reply.iter()).any(|p| &p.field == f));
         (op.whole, op.unread) = (pairs, not);
-        Ok(())
+        Ok(reply)
     }
 
-    /// A page of a list: the one list of the reply message with the one list
-    /// of the schema, whatever each is called ("runners" beside a count).
-    fn page(&mut self, output: &irv1::Message, s: &Schema, key: &str) -> Option<Pair> {
-        let mut fields = output.fields.iter();
-        let field = fields.find(|f| short(&f.node.name) != "next_page_token")?;
-        let mut lists = s.properties.iter().filter(|(_, p)| p.kind == "array");
-        let (source, property) = lists.next()?;
-        if fields.any(|f| short(&f.node.name) != "next_page_token") || lists.next().is_some() {
-            return None;
-        }
-        let home = Home::Property(key.to_owned(), source.clone());
-        let required = s.required.iter().any(|r| r == source);
-        let pair = self.pairer.pair(field, source, property, required, home);
-        (pair.shape == Shape::List && pair.kind != Kind::Unsupported).then_some(pair)
-    }
-
-    /// A body that the request's fields spread over. used names the fields
-    /// that are parameters.
+    /// A body that the fields of input spread over. used names the fields
+    /// that are parameters, and holder says what input is: "request field",
+    /// or "field of tag" for a field's message.
     pub fn spread(
         &mut self,
         input: &irv1::Message,
         schema: &Schema,
         id: &str,
         used: &BTreeSet<&str>,
+        holder: &str,
     ) -> Result<Spread, String> {
         let (name, s) = self.pairer.spec.resolve(schema);
         let (schema, key, s) = (name.to_owned(), anchor(name, id, "body"), s.clone());
         if s.properties.is_empty() {
             return Err("its body is spread over the request, and is not a plain object".into());
         }
-        let (fields, _) = self.fields(input, &s, &key, used);
+        let (fields, ..) = self.fields(input, &s, &key, used, None);
         let filled = |p: &str| fields.iter().any(|f| f.source == p);
         if let Some(p) = s.required.iter().find(|p| !filled(p)) {
             return Err(format!(
-                "its body always has the property {p}, and no request field fills it"
+                "its body always has the property {p}, and no {holder} fills it"
             ));
         }
         let spare = s.properties.keys().filter(|p| !filled(p)).cloned();
         Ok(Spread {
             schema,
+            field: String::new(),
+            message: String::new(),
             nullable: s.nullable,
             spare: spare.collect(),
             fields,
@@ -131,6 +141,13 @@ impl Builder<'_, '_> {
             }
         }
     }
+}
+
+/// A pair made for a whole value, as one property of an object instead.
+pub fn within(mut p: Pair, source: &str, required: bool) -> Pair {
+    p.source = source.to_owned();
+    p.required = required && !p.nullable;
+    p
 }
 
 /// What a schema's enums are named by: its name in components, or for one

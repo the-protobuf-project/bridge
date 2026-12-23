@@ -31,6 +31,8 @@ pub struct Schema {
     pub write_only: bool,
     #[serde(default, rename = "additionalProperties")]
     pub additional: Option<Additional>,
+    #[serde(default, rename = "oneOf")]
+    pub one_of: Vec<Schema>,
 }
 
 /// additionalProperties: true, false or a schema.
