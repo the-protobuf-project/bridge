@@ -5,3 +5,4 @@ docs
 e2e
 # Cargo's output.
 protoc-gen-bridge/target
+.claude
