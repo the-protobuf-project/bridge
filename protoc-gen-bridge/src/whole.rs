@@ -6,7 +6,7 @@
 //! fields spread over (the rule's body is "*").
 
 use crate::build::Builder;
-use crate::model::{Home, Kind, Op, Pair, Spread};
+use crate::model::{Home, Kind, Op, Pair, Shape, Spread};
 use crate::pair::short;
 use crate::schema::Schema;
 use kiln_abi::irv1;
@@ -42,24 +42,46 @@ impl Builder<'_, '_> {
         (pairs, not)
     }
 
-    /// A reply that is the whole reply message: its properties by field, and
-    /// the fields that are not read.
+    /// A reply that is the whole reply message: writes to op its properties
+    /// by field, the fields not filled, and the properties not read.
     pub fn whole(
         &mut self,
         output: &irv1::Message,
         schema: &Schema,
-        id: &str,
-    ) -> Result<(Vec<Pair>, Vec<String>), String> {
+        op: &mut Op,
+    ) -> Result<(), String> {
         let (name, s) = self.pairer.spec.resolve(schema);
-        let (key, s) = (anchor(name, id, "reply"), s.clone());
+        let (key, s) = (anchor(name, &op.id, "reply"), s.clone());
         if s.properties.is_empty() || s.nullable {
             return Err("its reply is the whole message, and is not a plain object".into());
         }
-        let (pairs, not) = self.fields(output, &s, &key, &BTreeSet::new());
+        let (mut pairs, not) = self.fields(output, &s, &key, &BTreeSet::new());
+        if pairs.is_empty() {
+            pairs.extend(self.page(output, &s, &key));
+        }
         if pairs.is_empty() {
             return Err("its reply is the whole message, and no field pairs with it".into());
         }
-        Ok((pairs, not))
+        let read = |p: &str| pairs.iter().any(|f| f.source == p);
+        op.dropped = s.properties.keys().filter(|p| !read(p)).cloned().collect();
+        (op.whole, op.unread) = (pairs, not);
+        Ok(())
+    }
+
+    /// A page of a list: the one list of the reply message with the one list
+    /// of the schema, whatever each is called ("runners" beside a count).
+    fn page(&mut self, output: &irv1::Message, s: &Schema, key: &str) -> Option<Pair> {
+        let mut fields = output.fields.iter();
+        let field = fields.find(|f| short(&f.node.name) != "next_page_token")?;
+        let mut lists = s.properties.iter().filter(|(_, p)| p.kind == "array");
+        let (source, property) = lists.next()?;
+        if fields.any(|f| short(&f.node.name) != "next_page_token") || lists.next().is_some() {
+            return None;
+        }
+        let home = Home::Property(key.to_owned(), source.clone());
+        let required = s.required.iter().any(|r| r == source);
+        let pair = self.pairer.pair(field, source, property, required, home);
+        (pair.shape == Shape::List && pair.kind != Kind::Unsupported).then_some(pair)
     }
 
     /// A body that the request's fields spread over. used names the fields

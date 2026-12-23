@@ -67,7 +67,7 @@ impl Builder<'_, '_> {
         let field = match rule.response_body.as_str() {
             "" if list => output.fields.iter().find(|f| f.cardinality == "repeated"),
             "" => {
-                (op.whole, op.unread) = self.whole(output, schema, id)?;
+                self.whole(output, schema, op)?;
                 return Ok((status.clone(), None));
             }
             name => output.fields.iter().find(|f| short(&f.node.name) == name),

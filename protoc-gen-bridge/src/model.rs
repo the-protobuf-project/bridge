@@ -57,6 +57,8 @@ pub struct Op {
     pub whole: Vec<Pair>,
     /// Fields of the reply message that a whole reply does not fill.
     pub unread: Vec<String>,
+    /// The properties of such a reply that no field holds.
+    pub dropped: Vec<String>,
     /// A body that the request's own fields spread over.
     pub spread: Option<Spread>,
 }
