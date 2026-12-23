@@ -32,6 +32,9 @@ depends only on the SDK, the protobuf library and gRPC.
   parameter's place.
 - `sdk=`: the Go import path of the SDK.
 - `service=`: the Go module of protoc-gen-service's output; optional.
+- `rust_service=`: for Rust, the module where protoc-gen-service's output
+  is mounted (its `rust_service_module`, such as `crate::service`);
+  optional.
 - `config=`: `bridge.yaml`, for what neither input says. It never holds a
   secret.
 
@@ -105,6 +108,19 @@ with the bridge's methods:
 bridge := petpbbridge.NewPetServiceBridge(client)
 server, err := petpbsvc.NewPetServiceServer(bridge.Handlers(), petpbsvc.NopPetServiceHooks{})
 ```
+
+In Rust, with `rust_service=<module of protoc-gen-service's output>`, each
+bridge gets `handlers()`, which returns its `XxxHandlers` with one closure
+for each method. Each closure calls the same function as tonic's trait, so a
+method that is not generated or not switched on answers as it does there:
+
+```rust
+let handlers = PetServiceBridge::new(client).handlers();
+let server = service::petstore::pet::v1::PetServiceServer::new(options, handlers)?;
+```
+
+The closures are written in `pet_service.bridge.handlers.rs`, in parts of
+ten methods for a large service; each part hands the handlers to the next.
 
 The service layer then runs its checks, hooks, error translation and
 registration (gRPC, REST, MCP) around each call to the source API, and its
