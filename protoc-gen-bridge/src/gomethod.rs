@@ -9,6 +9,7 @@ use crate::gonames::{pb, sdk};
 use crate::model::{Op, Service};
 use crate::pair::short;
 use crate::render::{Piece, done};
+use crate::rsnames::sdk_field;
 use askama::Template;
 
 type Res<T> = Result<T, String>;
@@ -114,7 +115,11 @@ pub fn method(s: &Service, op: &Op, target: &Target) -> Res<Option<Piece>> {
         t.whole.push(gofield::from(&mut scope, p, "out", &src)?);
     }
     if op.has_params {
-        args.push(scope.helper("Query"));
+        // progenitor sends the parameters by its own names for them, sorted.
+        let mut keys: Vec<&String> = op.all_params.iter().collect();
+        keys.sort_by_key(|k| sdk_field(k));
+        let keys: Vec<String> = keys.iter().map(|k| format!("{k:?}")).collect();
+        args.push(format!("{}({})", scope.helper("Query"), keys.join(", ")));
     }
     t.declare =
         t.body.is_none() && (t.spread.is_some() || t.param_fields.iter().any(|f| f.fallible));

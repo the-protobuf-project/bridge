@@ -139,6 +139,8 @@ pub fn helpers() -> Res<Piece> {
         "context",
         "errors",
         "net/http",
+        "slices",
+        "sort",
         "strconv",
         "strings",
         "google.golang.org/grpc/codes",

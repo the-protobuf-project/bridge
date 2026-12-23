@@ -82,6 +82,9 @@ pub fn to(types: &GoTypes, kind: &Kind) -> Res<(Conv, bool)> {
         ),
         Kind::Message { name, .. } => (Conv::Call(format!("{}_to_sdk", conv(types, name)?)), true),
         Kind::Timestamp => (Conv::Call("bridgex::datetime".into()), true),
+        Kind::Id { prefix, source, .. } if source == "integer" && prefix.is_empty() => {
+            (Conv::Body("bridgex::page(&x)".into()), true)
+        }
         Kind::Id { prefix, source, .. } if source == "integer" => {
             (Conv::Body(format!("bridgex::id({prefix:?}, &x)")), true)
         }

@@ -165,11 +165,12 @@ impl<'a> Scope<'a> {
                 source,
                 format,
             } if source == "integer" => {
-                let id = self.helper("ID");
-                (
-                    format!("{id}[{}]({prefix:?}, {x})", sdk_scalar(source, format)),
-                    true,
-                )
+                let ty = sdk_scalar(source, format);
+                let call = match prefix.as_str() {
+                    "" => format!("{}[{ty}]({x})", self.helper("Page")),
+                    _ => format!("{}[{ty}]({prefix:?}, {x})", self.helper("ID")),
+                };
+                (call, true)
             }
             Kind::Id { prefix, .. } => {
                 self.import("strings", "");

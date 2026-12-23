@@ -106,6 +106,7 @@ impl Builder<'_, '_> {
                     None => f.json_name == p.name,
                 }
             });
+            let field = field.or_else(|| self.page_field(input, &p.name));
             op.has_params |= p.place != "path";
             if p.place != "path" {
                 op.all_params.push(p.name.clone());
@@ -120,14 +121,14 @@ impl Builder<'_, '_> {
                 op.unsent.push(format!("parameter {}", p.name));
                 continue;
             };
-            let pair = self.pairer.pair(
-                field,
-                &p.name,
-                &p.schema,
-                p.required,
-                Home::Param(op.id.clone(), p.name.clone()),
-            );
-            let simple = matches!(pair.kind, Kind::Scalar { .. } | Kind::Enum { .. })
+            let home = Home::Param(op.id.clone(), p.name.clone());
+            let token = self.token(field, p);
+            let paged = token.is_some();
+            let pair = token.unwrap_or_else(|| {
+                self.pairer
+                    .pair(field, &p.name, &p.schema, p.required, home)
+            });
+            let simple = (paged || matches!(pair.kind, Kind::Scalar { .. } | Kind::Enum { .. }))
                 && pair.shape != Shape::Map;
             if !simple || (p.place == "path" && pair.shape != Shape::One) {
                 return Err(format!(
@@ -145,6 +146,7 @@ impl Builder<'_, '_> {
         op.args
             .sort_by_key(|a| rule.path.find(&format!("{{{}}}", a.field)));
         (op.status, op.reply) = self.reply(rule, output, &source, op)?;
+        self.next(output, op);
         match (&source.body, rule.body.as_str()) {
             (Some(schema), "*") => op.spread = Some(self.spread(input, schema, &op.id, &used)?),
             _ => op.body = self.body(rule, input, &source, &op.id)?,

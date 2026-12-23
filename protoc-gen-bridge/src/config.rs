@@ -28,6 +28,25 @@ pub struct Config {
     /// part of the resource's name.
     #[serde(default)]
     pub ids: BTreeMap<String, String>,
+    /// How the source API pages a list, where it does.
+    #[serde(default)]
+    pub paging: Paging,
+}
+
+/// The source API's paging by page number. A method uses it when its
+/// operation has these parameters; a page token is the page's number.
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Paging {
+    /// The parameter that page_size is sent as, such as "per_page".
+    #[serde(default)]
+    pub size: String,
+    /// The parameter with the page's number, such as "page".
+    #[serde(default)]
+    pub page: String,
+    /// Where the next page's number is: "link", the Link header, or "".
+    #[serde(default)]
+    pub next: String,
 }
 
 /// Reads the file at path, or gives the defaults when path is empty.
@@ -36,7 +55,11 @@ pub fn load(path: &str) -> Result<Config, String> {
         return Ok(Config::default());
     }
     let text = std::fs::read_to_string(path).map_err(|e| format!("config {path}: {e}"))?;
-    serde_yaml_ng::from_str(&text).map_err(|e| format!("config {path}: {e}"))
+    let cfg: Config = serde_yaml_ng::from_str(&text).map_err(|e| format!("config {path}: {e}"))?;
+    match cfg.paging.next.as_str() {
+        "" | "link" => Ok(cfg),
+        other => Err(format!("config {path}: paging.next is {other}: want link")),
+    }
 }
 
 impl Config {

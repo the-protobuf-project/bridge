@@ -21,11 +21,48 @@ func Word[T ~string](s string) (T, error) {
 	return T(s), nil
 }
 
-// Query writes the query as a form does ("+" for a space), which is what the
-// Rust SDK sends, so that both languages send the same request.
-func Query(_ context.Context, r *http.Request) error {
-	r.URL.RawQuery = strings.NewReplacer("%20", "+", "%2A", "*", "~", "%7E").Replace(r.URL.RawQuery)
-	return nil
+// Query writes the query as the Rust SDK does, so that both languages send
+// the same request: as a form writes it ("+" for a space), with the
+// parameters in the order of keys.
+func Query(keys ...string) func(context.Context, *http.Request) error {
+	return func(_ context.Context, r *http.Request) error {
+		form := strings.NewReplacer("%20", "+", "%2A", "*", "~", "%7E").Replace(r.URL.RawQuery)
+		parts := strings.Split(form, "&")
+		rank := func(part string) int {
+			key, _, _ := strings.Cut(part, "=")
+			return slices.Index(keys, key)
+		}
+		sort.SliceStable(parts, func(i, j int) bool { return rank(parts[i]) < rank(parts[j]) })
+		r.URL.RawQuery = strings.Join(parts, "&")
+		return nil
+	}
+}
+
+// Page is the page's number in a page token, which is the number alone.
+func Page[T ~int | ~int32 | ~int64](token string) (T, error) {
+	n, err := strconv.ParseInt(token, 10, 64)
+	if err != nil {
+		return 0, status.Errorf(codes.InvalidArgument, "the page token %q is not one that this method gave", token)
+	}
+	return T(n), nil
+}
+
+// NextPage is the token of the next page: the value of param in the link that
+// a Link header marks rel="next", or "" when there is none.
+func NextPage(link, param string) string {
+	for _, part := range strings.Split(link, ",") {
+		target, rel, _ := strings.Cut(part, ";")
+		if !strings.Contains(rel, `rel="next"`) {
+			continue
+		}
+		_, query, _ := strings.Cut(strings.Trim(strings.TrimSpace(target), "<>"), "?")
+		for _, kv := range strings.Split(query, "&") {
+			if k, v, _ := strings.Cut(kv, "="); k == param {
+				return v
+			}
+		}
+	}
+	return ""
 }
 
 // ID is the number at the end of a resource name: 10 of "pets/10".

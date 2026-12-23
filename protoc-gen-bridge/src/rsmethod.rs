@@ -128,6 +128,10 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
     }
     let mut out = Vec::new();
     for f in &op.out_fields {
+        if f == "next_page_token" && op.next.is_some() {
+            out.push((rust_ident(f), "next".to_owned()));
+            continue;
+        }
         if let Some(p) = op.whole.iter().find(|p| &p.field == f) {
             let always = p.required || p.shape != Shape::One;
             let src = format!("v.{}", sdk_field(&p.source));

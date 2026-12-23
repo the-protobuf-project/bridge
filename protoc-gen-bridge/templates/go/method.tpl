@@ -47,6 +47,9 @@ func (b *{{ service }}Bridge) {{ op.name }}(ctx context.Context, req *{{ input }
 	}
 {%- for f in whole %}{% call fields::from(f) %}{% endcall %}{% endfor %}
 {%- endif %}
+{%- if let Some(param) = op.next %}
+	out.NextPageToken = bridgex.NextPage(r.HTTPResponse.Header.Get("Link"), "{{ param }}")
+{%- endif %}
 	return out, nil
 }
 {% endif -%}

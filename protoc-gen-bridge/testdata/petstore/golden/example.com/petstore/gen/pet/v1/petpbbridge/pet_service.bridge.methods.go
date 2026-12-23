@@ -51,7 +51,7 @@ func (b *PetServiceBridge) FindPetsStatus(ctx context.Context, req *petpb.FindPe
 	if params.Status, err = bridgex.Word[sdk.FindPetsByStatusParamsStatus](FindPetsStatusCodeToSDK(req.GetStatus())); err != nil {
 		return nil, err
 	}
-	r, err := b.sdk.FindPetsByStatusWithResponse(ctx, params, bridgex.Query)
+	r, err := b.sdk.FindPetsByStatusWithResponse(ctx, params, bridgex.Query("status"))
 	if err != nil {
 		return nil, bridgex.CallError(err)
 	}
@@ -75,7 +75,7 @@ func (b *PetServiceBridge) FindPetsTags(ctx context.Context, req *petpb.FindPets
 		}
 		params.Tags = list
 	}
-	r, err := b.sdk.FindPetsByTagsWithResponse(ctx, params, bridgex.Query)
+	r, err := b.sdk.FindPetsByTagsWithResponse(ctx, params, bridgex.Query("tags"))
 	if err != nil {
 		return nil, bridgex.CallError(err)
 	}

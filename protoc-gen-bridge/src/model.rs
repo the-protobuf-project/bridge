@@ -59,6 +59,8 @@ pub struct Op {
     pub unread: Vec<String>,
     /// The properties of such a reply that no field holds.
     pub dropped: Vec<String>,
+    /// The parameter whose value in the Link header is next_page_token.
+    pub next: Option<String>,
     /// A body that the request's own fields spread over.
     pub spread: Option<Spread>,
 }
@@ -118,7 +120,8 @@ pub enum Kind {
     Message { name: String, schema: String },
     /// google.protobuf.Timestamp and a date-time string.
     Timestamp,
-    /// A resource name such as "pets/10", whose source is the id alone.
+    /// A resource name such as "pets/10", whose source is the id alone. With
+    /// no prefix it is a page token, whose source is the page's number.
     Id {
         prefix: String,
         source: String,
