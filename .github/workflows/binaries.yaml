@@ -1,0 +1,77 @@
+name: Binaries
+
+# The prebuilt plugin, protoc-gen-bridge, for each machine that kiln runs on,
+# attached to the release of a tag. Called by release.yaml once the release
+# exists as a draft, whether bazel-contrib made it or release-private did.
+#
+# Each machine builds with cargo --locked from the tag and packs the plugin
+# with scripts/package-binary.sh. The jobs that attach files run on one
+# machine, after every build has passed, so a draft never holds some of them.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The tag of the release, such as v0.2.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build for ${{ matrix.os }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - {os: linux, arch: x86_64, runner: ubuntu-24.04}
+          - {os: linux, arch: aarch64, runner: ubuntu-24.04-arm}
+          - {os: macos, arch: x86_64, runner: macos-15-intel}
+          - {os: macos, arch: aarch64, runner: macos-15}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - name: Build and pack the plugin
+        env:
+          TAG: ${{ inputs.tag }}
+        run: scripts/package-binary.sh "$TAG" dist
+      - name: The files are the ones this machine is named for
+        env:
+          TAG: ${{ inputs.tag }}
+          OS: ${{ matrix.os }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          name="protoc-gen-bridge-${TAG#v}-$OS-$ARCH"
+          test -f "dist/$name.tar.gz" && test -f "dist/$name.tar.gz.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binary-${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  attach:
+    name: Attach the binaries to the draft release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: binary-*
+          merge-multiple: true
+          path: dist
+      - name: Check the checksums, then upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c ./*.sha256)
+          gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY"

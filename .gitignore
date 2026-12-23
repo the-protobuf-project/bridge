@@ -1,5 +1,7 @@
 target/
 /bazel-*
 /e2e/bazel-*
+# What scripts/package-binary.sh writes.
+/dist/
 # What .github/workflows/release_prep.sh writes.
 /tpp_bridge-*.tar.gz*

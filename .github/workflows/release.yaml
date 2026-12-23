@@ -7,6 +7,8 @@ name: Release
 #           with SLSA provenance, attached to the release, and published to
 #           the Bazel Central Registry when a BCR_PUBLISH_TOKEN secret is set
 #           (see .bcr/)
+#   Binary  the plugin for linux and macos, x86_64 and aarch64, built with
+#           cargo --locked from the tag (.github/workflows/binaries.yaml)
 #
 # Before tagging, stamp the version: scripts/set-version.sh X.Y.Z (see that
 # file for the whole sequence). The verify job refuses a tag whose version is
@@ -15,14 +17,15 @@ name: Release
 # While the repository is private, the release-private job makes the release
 # instead: the same tests and the same archive, with no provenance and no
 # BCR, because bazel-contrib's workflow cannot read a private repository.
+# Both make a draft, and the binaries job attaches the binaries to it.
 #
 # For the BCR the repository must be public: the BCR downloads the archive from
 # the release. The BCR pull request comes from walle's machine account
 # (BCR_PUBLISH_TOKEN secret, WALLE_BOT_NAME and WALLE_BOT_EMAIL variables),
 # which must have signed Google's CLA, as for the project's other modules.
 #
-# The release stays a draft until the BCR publish has attached its
-# attestations; then finalize publishes it.
+# The release stays a draft until the binaries and the BCR publish have
+# attached their files; then finalize publishes it.
 on:
   push:
     tags: ["v*"]
@@ -98,9 +101,22 @@ jobs:
         run: |
           set -euo pipefail
           .github/workflows/release_prep.sh "$TAG" > "$RUNNER_TEMP/notes.md"
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
             --title "bridge $TAG" --notes-file "$RUNNER_TEMP/notes.md" \
             tpp_bridge-*.tar.gz tpp_bridge-*.tar.gz.sha256
+
+  # Attaches the binaries to the draft that release or release-private made.
+  binaries:
+    name: Binaries
+    needs: [release, release-private]
+    if: >-
+      ${{ always() && (needs.release.result == 'success' ||
+      needs.release-private.result == 'success') }}
+    uses: ./.github/workflows/binaries.yaml
+    with:
+      tag: ${{ github.ref_name }}
+    permissions:
+      contents: write
 
   bcr-enabled:
     name: Check BCR publishing
@@ -149,28 +165,22 @@ jobs:
     secrets:
       publish_token: ${{ secrets.BCR_PUBLISH_TOKEN }}
 
-  # Publishes the draft once it has the archive and its provenance.
+  # Publishes the draft once it has the archive, the binaries, and in a public
+  # repository the archive's provenance.
   finalize:
     name: Publish the GitHub release
-    needs: [verify, release, publish-bcr]
+    needs: [binaries, publish-bcr]
     if: >-
-      ${{ always() && needs.release.result == 'success' &&
+      ${{ always() && needs.binaries.result == 'success' &&
       contains(fromJSON('["success", "skipped"]'), needs.publish-bcr.result) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: The draft has every file, then publish it
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
-          VERSION: ${{ needs.verify.outputs.version }}
-        run: |
-          set -euo pipefail
-          have="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
-          for want in "tpp_bridge-$VERSION.tar.gz" "tpp_bridge-$VERSION.tar.gz.intoto.jsonl"; do
-            grep -qxF "$want" <<<"$have" || { echo "::error::the draft release has no $want"; exit 1; }
-          done
-          latest=true
-          if [[ "$VERSION" == *-* ]]; then latest=false; fi
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest="$latest"
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/workflows/finalize.sh "$TAG" "$PRIVATE"
