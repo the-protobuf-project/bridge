@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -56,6 +57,34 @@ func Query(keys ...string) func(context.Context, *http.Request) error {
 		}
 		sort.SliceStable(parts, func(i, j int) bool { return rank(parts[i]) < rank(parts[j]) })
 		r.URL.RawQuery = strings.Join(parts, "&")
+		return nil
+	}
+}
+
+// Times writes the date-times of the query's keys as the Rust SDK does: a
+// part of a second has 3, 6 or 9 digits, where Go's own form drops zeros.
+func Times(keys ...string) func(context.Context, *http.Request) error {
+	return func(_ context.Context, r *http.Request) error {
+		q := r.URL.Query()
+		for _, key := range keys {
+			for i, v := range q[key] {
+				t, err := time.Parse(time.RFC3339Nano, v)
+				if err != nil {
+					continue
+				}
+				layout := "2006-01-02T15:04:05.000000000Z07:00"
+				switch ns := t.Nanosecond(); {
+				case ns == 0:
+					layout = time.RFC3339
+				case ns%1e6 == 0:
+					layout = "2006-01-02T15:04:05.000Z07:00"
+				case ns%1e3 == 0:
+					layout = "2006-01-02T15:04:05.000000Z07:00"
+				}
+				q[key][i] = t.Format(layout)
+			}
+		}
+		r.URL.RawQuery = strings.ReplaceAll(q.Encode(), "+", "%20")
 		return nil
 	}
 }
