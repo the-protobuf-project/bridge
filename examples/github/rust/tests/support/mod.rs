@@ -5,6 +5,8 @@
 //! messages known only by their descriptors.
 
 pub mod case;
+pub mod harness;
+pub mod run;
 pub mod serve;
 
 use axum::body::Bytes;
@@ -26,7 +28,7 @@ pub struct Seen {
     pub body: Vec<u8>,
 }
 
-/// What the mock answers every request with.
+/// What the mock answers every request with, until a case sets another.
 #[derive(Clone)]
 pub struct Answer {
     pub status: u16,
@@ -37,11 +39,12 @@ pub struct Answer {
 }
 
 async fn answer(
-    State(a): State<Answer>,
+    State(a): State<Arc<Mutex<Answer>>>,
     method: Method,
     uri: Uri,
     body: Bytes,
 ) -> (StatusCode, HeaderMap, String) {
+    let a = a.lock().unwrap().clone();
     a.seen.lock().unwrap().push(Seen {
         method: method.to_string(),
         path: uri.path().to_owned(),
@@ -58,7 +61,7 @@ async fn answer(
 }
 
 /// Starts the mock on a free local port and returns its address.
-pub async fn mock(a: Answer) -> String {
+pub async fn mock(a: Arc<Mutex<Answer>>) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
     let app = axum::Router::new().fallback(answer).with_state(a);

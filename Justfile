@@ -28,15 +28,22 @@ example:
 # language's lints and the shared cases against a local mock. It fetches the
 # document once, needs onramp, and takes some minutes, so check leaves it
 # out. What it generates is not in git; its files are checked for length here.
+# Last, the differential test: casegen makes cases for every method that
+# reads only and is generated in both languages, Go records what its bridge
+# does for each, and Rust must do the same, but for the kinds of difference
+# that examples/github/differences.txt lists.
 github:
     ./examples/github/generate.sh
-    test -z "$(gofmt -l examples/github/go/*.go)"
+    test -z "$(gofmt -l examples/github/go/*.go examples/github/go/casegen)"
     test -z "$(find examples/github/go/gen -type f -name '*bridge*.go' | xargs gofmt -l)"
     cd examples/github/go && go vet ./... && go test -count=1 .
     cd examples/github/rust && cargo fmt --check
     cd examples/github/rust && cargo clippy -p github --all-targets -- -D warnings
     cd examples/github/rust && cargo test
     test -z "$(find examples/github/go/gen examples/github/rust/gen -type f -name '*bridge*' -not -name '*.md' | xargs wc -l | awk '$1 > 200 && $2 != "total"')"
+    cd examples/github/go && go run ./casegen
+    cd examples/github/go && CASES_ALL=../cases-all go test -count=1 -run '^TestRecord$' .
+    cd examples/github/rust && cargo test --test differ -- --ignored
 
 # No file over 200 lines, and every diagram is what its source makes.
 lines:

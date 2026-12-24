@@ -4,27 +4,16 @@
 package github_test
 
 import (
-	"context"
 	"encoding/json"
-	"io"
-	"net"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
-	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
-
-	"example.com/github/sdk"
 )
 
 // A case of ../cases: one gRPC call, the HTTP request the bridge must
@@ -50,12 +39,6 @@ type testCase struct {
 	Code  string
 }
 
-// seen is one request that reached the mock.
-type seen struct {
-	method, path, query string
-	body                []byte
-}
-
 func TestCases(t *testing.T) {
 	files, err := filepath.Glob("../cases/*.json")
 	if err != nil || len(files) == 0 {
@@ -77,51 +60,7 @@ func TestCases(t *testing.T) {
 }
 
 func run(t *testing.T, c testCase) {
-	var got []seen
-	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-		got = append(got, seen{r.Method, r.URL.Path, r.URL.RawQuery, body})
-		time.Sleep(time.Duration(c.Respond.DelayMS) * time.Millisecond)
-		w.Header().Set("Content-Type", "application/json")
-		if c.Respond.Link != "" {
-			w.Header().Set("Link", c.Respond.Link)
-		}
-		w.WriteHeader(c.Respond.Status)
-		switch {
-		case c.Respond.Raw != "":
-			io.WriteString(w, c.Respond.Raw)
-		case c.Respond.Body != nil:
-			json.NewEncoder(w).Encode(c.Respond.Body)
-		}
-	}))
-	defer mock.Close()
-	client, err := sdk.NewClientWithResponses(mock.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lis := bufconn.Listen(1 << 20)
-	srv := grpc.NewServer()
-	register(srv, client)
-	go srv.Serve(lis)
-	defer srv.Stop()
-	conn, err := grpc.NewClient("passthrough:///bridge", grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) { return lis.DialContext(ctx) }))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.Close()
-
-	req, reply := message(t, c.Method, true), message(t, c.Method, false)
-	if err := protojson.Unmarshal(c.Request, req); err != nil {
-		t.Fatalf("request: %v", err)
-	}
-	ctx := context.Background()
-	if c.TimeoutMS > 0 {
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, time.Duration(c.TimeoutMS)*time.Millisecond)
-		defer cancel()
-	}
-	err = conn.Invoke(ctx, c.Method, req, reply)
+	got, reply, err := exchange(t, c)
 
 	if c.Code != "" {
 		if code := strings.ToUpper(camelToSnake(status.Code(err).String())); code != c.Code {

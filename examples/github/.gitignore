@@ -6,3 +6,6 @@
 /go/sdk/
 /rust/gen/
 /rust/sdk/
+# What just github writes for the differential test: the generated cases,
+# the Go recording and the differences found.
+/cases-all/
