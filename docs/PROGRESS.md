@@ -13,14 +13,14 @@ is private and the module is not on the Bazel Central Registry.
   in `examples/petstore/go/service_test.go`.
 - The hook into protoc-gen-service for Rust: with `rust_service=<module>`, each
   bridge has `handlers()`. It is tested in `examples/petstore/rust-service`
-  (`tests/service.rs`) with the same 30 cases. CI leaves that crate out, since
+  (`tests/service.rs`) with the same 31 cases. CI leaves that crate out, since
   it needs runtime-rs, a private repository; `just check` runs it.
 - Rust output (`lang=rust`): the same converters, adapters and enum tables
   over progenitor's SDK and prost's and tonic's types; one module,
   `bridge.rs`, that mounts the rest; one shared `bridgex.rs`.
 - Petstore in Rust (`examples/petstore/rust`): the SDK from cargo-progenitor
   0.14.0, protoc-gen-prost and protoc-gen-tonic 0.5.0 through kiln, and a
-  test that runs the same 30 cases through tonic against a local mock.
+  test that runs the same 31 cases through tonic against a local mock.
 - Bazel: the module `tpp_bridge`. `//protoc-gen-bridge` is the plugin, built
   from the crates of Cargo.lock; its test runs the unit tests and the golden
   cases with the kiln 0.3.0 release binary, pinned by sha256. `e2e/` is a
@@ -30,7 +30,7 @@ is private and the module is not on the Bazel Central Registry.
 - Petstore example (`examples/petstore`): the SDK from oapi-codegen v2.9.0,
   the protos from onramp, the bridge, and a test that runs the generated
   server against a local mock of the source API.
-- 30 shared cases (`examples/petstore/cases`): the exact HTTP request and
+- 31 shared cases (`examples/petstore/cases`): the exact HTTP request and
   the gRPC reply or code. They cover 400, 401, 403, 404, 409, 422, 429, 500,
   503, 504, a timeout, an empty page, null against missing, an unknown enum
   value, large integers, a date-time, and writes on and off.
@@ -95,6 +95,14 @@ is private and the module is not on the Bazel Central Registry.
 - A property `name` that is not an id is `display_name` in the protos, with
   no record of its source. The bridge no longer takes it for the id; it
   leaves both fields empty unless bridge.yaml names them. Reported: onramp issue 14.
+
+### Go against Rust, on every read method
+
+`just github` ends by running 2,022 generated cases over 537 read methods
+in Go and requiring the same request and reply from Rust. It found three
+differences, all in Go and all fixed; `examples/github/README.md` has them.
+Still open: both languages cut a number too large for an int32 field
+without an error.
 
 ## Where Rust differs from Go
 

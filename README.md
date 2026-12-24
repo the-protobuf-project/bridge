@@ -129,7 +129,7 @@ never repeats the source's body.
 
 The adapter makes one call and does not retry. An integer id is a name such
 as `pets/10`; a name of the wrong form is INVALID_ARGUMENT before any call.
-30 cases in `examples/petstore/cases` check the exact HTTP request and the
+31 cases in `examples/petstore/cases` check the exact HTTP request and the
 gRPC reply or code, against a local mock. Go and Rust run the same files and
 send the same requests.
 
