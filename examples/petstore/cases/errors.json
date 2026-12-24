@@ -101,5 +101,13 @@
     "http": {"method":"GET","path":"/pet/1"},
     "respond": {"status":200,"body":{"id":1,"name":"doggie","photoUrls":["a"]},"delay_ms":400},
     "code": "DEADLINE_EXCEEDED"
+  },
+  {
+    "name": "an answer that cannot be read is the source's fault, not a lost connection",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"1"},
+    "http": {"method":"GET","path":"/pet/1"},
+    "respond": {"status":200,"body":{"id":"not a number","name":"doggie","photoUrls":["a"]}},
+    "code": "INTERNAL"
   }
 ]

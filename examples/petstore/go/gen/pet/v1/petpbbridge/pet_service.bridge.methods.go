@@ -26,7 +26,7 @@ func (b *PetServiceBridge) ModifyPet(ctx context.Context, req *petpb.ModifyPetRe
 	}
 	r, err := b.sdk.UpdatePetWithResponse(ctx, body)
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("updatePet", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("updatePet", r.StatusCode(), false)
@@ -46,7 +46,7 @@ func (b *PetServiceBridge) AddPet(ctx context.Context, req *petpb.AddPetRequest)
 	}
 	r, err := b.sdk.AddPetWithResponse(ctx, body)
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("addPet", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("addPet", r.StatusCode(), true)
@@ -67,7 +67,7 @@ func (b *PetServiceBridge) FindPetsStatus(ctx context.Context, req *petpb.FindPe
 	}
 	r, err := b.sdk.FindPetsByStatusWithResponse(ctx, params, bridgex.Query("status"))
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("findPetsByStatus", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("findPetsByStatus", r.StatusCode(), false)
@@ -91,7 +91,7 @@ func (b *PetServiceBridge) FindPetsTags(ctx context.Context, req *petpb.FindPets
 	}
 	r, err := b.sdk.FindPetsByTagsWithResponse(ctx, params, bridgex.Query("tags"))
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("findPetsByTags", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("findPetsByTags", r.StatusCode(), false)
@@ -107,7 +107,7 @@ func (b *PetServiceBridge) FindPetsTags(ctx context.Context, req *petpb.FindPets
 func (b *PetServiceBridge) FindPetId(ctx context.Context, req *petpb.FindPetIdRequest) (*petpb.FindPetIdResponse, error) {
 	r, err := b.sdk.GetPetByIdWithResponse(ctx, req.GetPetId())
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("getPetById", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("getPetById", r.StatusCode(), false)
@@ -130,7 +130,7 @@ func (b *PetServiceBridge) RemovePet(ctx context.Context, req *petpb.RemovePetRe
 	params := &sdk.DeletePetParams{}
 	r, err := b.sdk.DeletePetWithResponse(ctx, req.GetPetId(), params, bridgex.Query("api_key"))
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("deletePet", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("deletePet", r.StatusCode(), false)

@@ -16,7 +16,9 @@ just github
 
 It needs `onramp` on `PATH`, beside what Petstore needs. It generates,
 checks the format and the lints of each language, runs the cases, and fails
-if a generated bridge file passes 200 lines. It takes about five minutes;
+if a generated bridge file passes 200 lines. Last, `go/casegen` writes cases
+for every read method both languages generate, Go runs them and records each
+request and reply, and Rust must send and answer the same. It takes about five minutes;
 most of that is compiling the Rust SDK.
 
 What it writes is not kept in git: the document is 14 MB, the Go SDK 19 MB
@@ -30,6 +32,8 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | `bridge.yaml` | The six writes that are switched on, two field names, five ids, and how the API pages |
 | `skip-go.txt`, `skip-rs.txt` | The operations an SDK generator cannot read, and why |
 | `cases/` | 49 cases: the exact HTTP request and the gRPC reply or code |
+| `go/casegen/` | Writes the cases that compare Go with Rust, into `cases-all/` (not kept) |
+| `differences.txt` | The known differences between Go and Rust: none now |
 | `go/`, `rust/` | The module and the crate that hold the generated code, and each language's test |
 
 ## Numbers
@@ -42,6 +46,8 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | Operations the SDK generator cannot read | 3 | 42 |
 | Bridge files, none over 200 lines | 626 | 1,118 |
 | Cases that pass | 49 of 49 | 49 of 49 |
+| Generated cases, Go and Rust the same | 2,022 | 2,022 |
+| Read methods those cover | 537 | 537 |
 
 `bridge.report.md`, written beside the code, has the reason for every method
 that is not generated. The main ones, counted in the Go report:
@@ -80,6 +86,25 @@ whole reply, where a null in the list reads as an empty name; a body written
 in place, filled from one field's message; a path value that is an integer or
 a string, sent as the string; and a date parameter from `google.type.Date`,
 where a date not in the calendar is INVALID_ARGUMENT before any call.
+
+## Go against Rust, on every read method
+
+`just github` ends with a differential test. `go/casegen` writes up to four cases for each of the 537 read methods both languages
+generate (2,022 cases): every field and property set, only the required
+ones, nulls wherever the schema allows, and an answer that is not JSON. Go
+runs them and records the request and the reply; Rust must match. A
+difference not listed in `differences.txt` fails the run.
+It found three, all in Go, all fixed, and the list is empty:
+
+- An answer that could not be read was UNAVAILABLE; it is INTERNAL, as in
+  Rust. Petstore has a case for it, so CI checks it.
+- A null answer where the schema allows one made an empty message; the
+  field is left unset.
+- A resource's id that is only read is a pointer in the Go SDK, and its
+  address went into the name; the id does now.
+
+Two read methods are left out: their answer is not JSON. Still open: both
+languages cut a number too large for an int32 field without an error.
 
 ## What the SDK generators need
 

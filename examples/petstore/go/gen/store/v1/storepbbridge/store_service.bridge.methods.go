@@ -21,7 +21,7 @@ import (
 func (b *StoreServiceBridge) FindInventory(ctx context.Context, req *storepb.FindInventoryRequest) (*storepb.FindInventoryResponse, error) {
 	r, err := b.sdk.GetInventoryWithResponse(ctx)
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("getInventory", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("getInventory", r.StatusCode(), false)
@@ -42,7 +42,7 @@ func (b *StoreServiceBridge) PlaceOrder(ctx context.Context, req *storepb.PlaceO
 	}
 	r, err := b.sdk.PlaceOrderWithResponse(ctx, body)
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("placeOrder", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("placeOrder", r.StatusCode(), true)
@@ -58,7 +58,7 @@ func (b *StoreServiceBridge) PlaceOrder(ctx context.Context, req *storepb.PlaceO
 func (b *StoreServiceBridge) FindOrderId(ctx context.Context, req *storepb.FindOrderIdRequest) (*storepb.FindOrderIdResponse, error) {
 	r, err := b.sdk.GetOrderByIdWithResponse(ctx, req.GetOrderId())
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("getOrderById", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("getOrderById", r.StatusCode(), false)

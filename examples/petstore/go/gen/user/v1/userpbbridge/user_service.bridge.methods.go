@@ -37,7 +37,7 @@ func (b *UserServiceBridge) LoginUser(ctx context.Context, req *userpb.LoginUser
 	}
 	r, err := b.sdk.LoginUserWithResponse(ctx, params, bridgex.Query("password", "username"))
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("loginUser", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("loginUser", r.StatusCode(), false)
@@ -53,7 +53,7 @@ func (b *UserServiceBridge) LoginUser(ctx context.Context, req *userpb.LoginUser
 func (b *UserServiceBridge) LogoutUser(ctx context.Context, req *userpb.LogoutUserRequest) (*userpb.LogoutUserResponse, error) {
 	r, err := b.sdk.LogoutUserWithResponse(ctx)
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("logoutUser", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("logoutUser", r.StatusCode(), false)
@@ -66,7 +66,7 @@ func (b *UserServiceBridge) LogoutUser(ctx context.Context, req *userpb.LogoutUs
 func (b *UserServiceBridge) FindUserName(ctx context.Context, req *userpb.FindUserNameRequest) (*userpb.FindUserNameResponse, error) {
 	r, err := b.sdk.GetUserByNameWithResponse(ctx, req.GetUsername())
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("getUserByName", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("getUserByName", r.StatusCode(), false)
