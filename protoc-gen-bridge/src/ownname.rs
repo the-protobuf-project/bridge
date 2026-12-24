@@ -60,6 +60,8 @@ pub fn own_name(
         required,
         shape: Shape::One,
         kind,
+        // oapi-codegen holds a property that is only read as a pointer.
+        guarded: property.read_only || property.write_only,
         ..Pair::default()
     })
 }

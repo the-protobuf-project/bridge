@@ -21,7 +21,7 @@ import (
 func (b *ShopServiceBridge) GetLimit(ctx context.Context, req *shoppb.GetLimitRequest) (*shoppb.GetLimitResponse, error) {
 	r, err := b.sdk.GetLimitWithResponse(ctx)
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("getLimit", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("getLimit", r.StatusCode(), false)
@@ -41,7 +41,7 @@ func (b *ShopServiceBridge) GetLimit(ctx context.Context, req *shoppb.GetLimitRe
 func (b *ShopServiceBridge) GetOwner(ctx context.Context, req *shoppb.GetOwnerRequest) (*shoppb.GetOwnerResponse, error) {
 	r, err := b.sdk.GetOwnerWithResponse(ctx)
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("getOwner", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("getOwner", r.StatusCode(), false)
@@ -57,7 +57,7 @@ func (b *ShopServiceBridge) GetOwner(ctx context.Context, req *shoppb.GetOwnerRe
 func (b *ShopServiceBridge) ListUsers(ctx context.Context, req *shoppb.ListUsersRequest) (*shoppb.ListUsersResponse, error) {
 	r, err := b.sdk.ListUsersWithResponse(ctx)
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("listUsers", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("listUsers", r.StatusCode(), false)
@@ -73,7 +73,7 @@ func (b *ShopServiceBridge) ListUsers(ctx context.Context, req *shoppb.ListUsers
 func (b *ShopServiceBridge) GetStatus(ctx context.Context, req *shoppb.GetStatusRequest) (*shoppb.GetStatusResponse, error) {
 	r, err := b.sdk.GetStatusWithResponse(ctx)
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("getStatus", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("getStatus", r.StatusCode(), false)
@@ -94,7 +94,7 @@ func (b *ShopServiceBridge) GetStatus(ctx context.Context, req *shoppb.GetStatus
 func (b *ShopServiceBridge) ListEvents(ctx context.Context, req *shoppb.ListEventsRequest) (*shoppb.ListEventsResponse, error) {
 	r, err := b.sdk.ListEventsWithResponse(ctx)
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("listEvents", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("listEvents", r.StatusCode(), false)
@@ -117,7 +117,7 @@ func (b *ShopServiceBridge) ListEvents(ctx context.Context, req *shoppb.ListEven
 func (b *ShopServiceBridge) ListStats(ctx context.Context, req *shoppb.ListStatsRequest) (*shoppb.ListStatsResponse, error) {
 	r, err := b.sdk.ListStatsWithResponse(ctx)
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("listStats", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("listStats", r.StatusCode(), false)
@@ -137,7 +137,7 @@ func (b *ShopServiceBridge) ListStats(ctx context.Context, req *shoppb.ListStats
 func (b *ShopServiceBridge) GetErrors(ctx context.Context, req *shoppb.GetErrorsRequest) (*shoppb.GetErrorsResponse, error) {
 	r, err := b.sdk.GetErrorsWithResponse(ctx)
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("getErrors", err)
 	}
 	if r.StatusCode() != 200 {
 		return nil, bridgex.StatusError("getErrors", r.StatusCode(), false)

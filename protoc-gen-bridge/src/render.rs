@@ -139,6 +139,7 @@ pub fn helpers() -> Res<Piece> {
         "context",
         "errors",
         "net/http",
+        "net/url",
         "slices",
         "sort",
         "strconv",

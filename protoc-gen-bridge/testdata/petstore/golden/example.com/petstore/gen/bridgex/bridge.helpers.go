@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"sort"
 	"strconv"
@@ -144,15 +145,24 @@ func ID[T ~int | ~int32 | ~int64](prefix, name string) (T, error) {
 	return T(n), nil
 }
 
-// CallError is the error of a call that got no answer.
-func CallError(err error) error {
+// CallError is the error of a call with no answer to use: one that did not
+// arrive, or one that could not be read.
+func CallError(op string, err error) error {
+	var sent *url.Error
 	switch {
 	case errors.Is(err, context.DeadlineExceeded):
 		return status.Error(codes.DeadlineExceeded, "the source API did not answer in time")
 	case errors.Is(err, context.Canceled):
 		return status.Error(codes.Canceled, "the call was cancelled")
+	case errors.As(err, &sent):
+		return status.Error(codes.Unavailable, "the source API could not be reached")
 	}
-	return status.Error(codes.Unavailable, "the source API could not be reached")
+	return status.Errorf(codes.Internal, "the source API's answer to %s could not be read", op)
+}
+
+// Null reports whether the source API answered null.
+func Null(body []byte) bool {
+	return strings.TrimSpace(string(body)) == "null"
 }
 
 // StatusError is the error for an HTTP status that is not the one the

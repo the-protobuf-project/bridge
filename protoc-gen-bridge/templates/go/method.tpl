@@ -39,7 +39,7 @@ func (b *{{ service }}Bridge) {{ op.name }}(ctx context.Context, req *{{ input }
 {%- endif %}
 	r, err := b.sdk.{{ call }}
 	if err != nil {
-		return nil, bridgex.CallError(err)
+		return nil, bridgex.CallError("{{ op.id }}", err)
 	}
 	if r.StatusCode() != {{ op.status }} {
 		return nil, bridgex.StatusError("{{ op.id }}", r.StatusCode(), {{ post }})

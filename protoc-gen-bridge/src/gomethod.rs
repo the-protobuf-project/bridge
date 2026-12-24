@@ -7,7 +7,7 @@ use crate::gofield::{self, Field, Layout};
 use crate::goinline::{Inline, inline};
 use crate::gonames::{pb, sdk};
 use crate::goscope::{Scope, Target};
-use crate::model::{Kind, Op, Service};
+use crate::model::{Kind, Op, Service, Shape};
 use crate::pair::short;
 use crate::render::{Piece, done};
 use crate::rsnames::sdk_field;
@@ -148,6 +148,13 @@ pub fn method(s: &Service, op: &Op, target: &Target) -> Res<Option<Piece>> {
         let src = format!("r.JSON{}", op.status);
         match &op.inline {
             Some(c) => t.inline = Some(inline(&mut scope, r, c, &src)?),
+            // The SDK reads null as an empty value: the body tells them apart.
+            None if r.nullable && r.shape == Shape::One => {
+                let read = format!("!{}(r.Body) && {src}", scope.helper("Null"));
+                let mut f = gofield::from(&mut scope, r, "out", &src)?;
+                f.src = read;
+                t.reply = Some(f);
+            }
             None => t.reply = Some(gofield::from(&mut scope, r, "out", &src)?),
         }
     }
