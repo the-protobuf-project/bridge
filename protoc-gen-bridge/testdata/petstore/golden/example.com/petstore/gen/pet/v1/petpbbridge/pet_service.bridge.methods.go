@@ -26,6 +26,7 @@ func (b *PetServiceBridge) ModifyPet(context.Context, *petpb.ModifyPetRequest) (
 
 // AddPet calls addPet (POST /pet) of the source API.
 func (b *PetServiceBridge) AddPet(ctx context.Context, req *petpb.AddPetRequest) (*petpb.AddPetResponse, error) {
+	lost := new(bool)
 	body, err := PetToSDK(req.GetPet())
 	if err != nil {
 		return nil, err
@@ -39,7 +40,10 @@ func (b *PetServiceBridge) AddPet(ctx context.Context, req *petpb.AddPetRequest)
 	}
 	out := &petpb.AddPetResponse{}
 	if r.JSON200 != nil {
-		out.Pet = PetFromSDK(r.JSON200)
+		out.Pet = PetFromSDK(r.JSON200, lost)
+	}
+	if *lost {
+		return nil, bridgex.Unread("addPet")
 	}
 	return out, nil
 }
@@ -47,6 +51,7 @@ func (b *PetServiceBridge) AddPet(ctx context.Context, req *petpb.AddPetRequest)
 // FindPetsStatus calls findPetsByStatus (GET /pet/findByStatus) of the source API.
 func (b *PetServiceBridge) FindPetsStatus(ctx context.Context, req *petpb.FindPetsStatusRequest) (*petpb.FindPetsStatusResponse, error) {
 	var err error
+	lost := new(bool)
 	params := &sdk.FindPetsByStatusParams{}
 	if params.Status, err = bridgex.Word[sdk.FindPetsByStatusParamsStatus](FindPetsStatusCodeToSDK(req.GetStatus())); err != nil {
 		return nil, err
@@ -60,13 +65,17 @@ func (b *PetServiceBridge) FindPetsStatus(ctx context.Context, req *petpb.FindPe
 	}
 	out := &petpb.FindPetsStatusResponse{}
 	for _, v := range bridgex.Deref(r.JSON200) {
-		out.Pets = append(out.Pets, PetFromSDK(&v))
+		out.Pets = append(out.Pets, PetFromSDK(&v, lost))
+	}
+	if *lost {
+		return nil, bridgex.Unread("findPetsByStatus")
 	}
 	return out, nil
 }
 
 // FindPetsTags calls findPetsByTags (GET /pet/findByTags) of the source API.
 func (b *PetServiceBridge) FindPetsTags(ctx context.Context, req *petpb.FindPetsTagsRequest) (*petpb.FindPetsTagsResponse, error) {
+	lost := new(bool)
 	params := &sdk.FindPetsByTagsParams{}
 	{
 		list := make([]string, 0, len(req.GetTags()))
@@ -84,13 +93,17 @@ func (b *PetServiceBridge) FindPetsTags(ctx context.Context, req *petpb.FindPets
 	}
 	out := &petpb.FindPetsTagsResponse{}
 	for _, v := range bridgex.Deref(r.JSON200) {
-		out.Pets = append(out.Pets, PetFromSDK(&v))
+		out.Pets = append(out.Pets, PetFromSDK(&v, lost))
+	}
+	if *lost {
+		return nil, bridgex.Unread("findPetsByTags")
 	}
 	return out, nil
 }
 
 // FindPetId calls getPetById (GET /pet/{pet_id}) of the source API.
 func (b *PetServiceBridge) FindPetId(ctx context.Context, req *petpb.FindPetIdRequest) (*petpb.FindPetIdResponse, error) {
+	lost := new(bool)
 	r, err := b.sdk.GetPetByIdWithResponse(ctx, req.GetPetId())
 	if err != nil {
 		return nil, bridgex.CallError("getPetById", err)
@@ -100,7 +113,10 @@ func (b *PetServiceBridge) FindPetId(ctx context.Context, req *petpb.FindPetIdRe
 	}
 	out := &petpb.FindPetIdResponse{}
 	if r.JSON200 != nil {
-		out.Pet = PetFromSDK(r.JSON200)
+		out.Pet = PetFromSDK(r.JSON200, lost)
+	}
+	if *lost {
+		return nil, bridgex.Unread("getPetById")
 	}
 	return out, nil
 }

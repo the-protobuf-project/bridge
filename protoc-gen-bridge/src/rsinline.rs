@@ -5,17 +5,18 @@
 //! in place. The method builds the message itself, so the bridge needs no
 //! name for the SDK's type of the object.
 
-use crate::gotype::GoTypes;
 use crate::model::{Converter, Kind, Op, Pair, Shape};
-use crate::rsexpr::read;
+use crate::rsfield::read;
 use crate::rsnames::{pb_path, sdk_field};
+use crate::rsrender::Target;
 use kiln_abi::naming::rust_ident;
 
 type Res<T> = Result<T, String>;
 
 /// The value of the reply field of r, read from the SDK's reply v by the
-/// pairs of c. proto is the module where prost's packages are mounted.
-pub fn inline(types: &GoTypes, proto: &str, op: &Op, r: &Pair, c: &Converter) -> Res<String> {
+/// pairs of c. Where a value of the object may not fit its field, each
+/// object is read as a Result.
+pub fn inline(t: &Target, op: &Op, r: &Pair, c: &Converter) -> Res<String> {
     let Kind::Message { name, .. } = &r.kind else {
         return Err(format!("the reply field {} is not a message", r.field));
     };
@@ -35,7 +36,7 @@ pub fn inline(types: &GoTypes, proto: &str, op: &Op, r: &Pair, c: &Converter) ->
         fields.push(format!(
             "{}: {}",
             rust_ident(&p.field),
-            read(types, p, &src, always)?
+            read(t, p, &src, always)?
         ));
     }
     for f in &c.spare_fields {
@@ -43,7 +44,7 @@ pub fn inline(types: &GoTypes, proto: &str, op: &Op, r: &Pair, c: &Converter) ->
     }
     let body = format!(
         "{} {{ {} }}",
-        pb_path(types, proto, name)?,
+        pb_path(t.types, t.proto, name)?,
         fields.join(", ")
     );
     // The list is the reply, or one property of it.
@@ -51,14 +52,18 @@ pub fn inline(types: &GoTypes, proto: &str, op: &Op, r: &Pair, c: &Converter) ->
         "" => "v".to_owned(),
         p => format!("v.{}", sdk_field(p)),
     };
-    Ok(match (r.shape, r.nullable) {
-        // A list with a name in components is a type of its own in
-        // progenitor, which holds the Vec.
-        (Shape::List, _) if !op.list.is_empty() => {
-            format!("{v}.0.into_iter().map(|x| {body}).collect()")
+    // A list with a name in components is a type of its own in progenitor,
+    // which holds the Vec.
+    let list = if op.list.is_empty() { v } else { v + ".0" };
+    let unfit = "bridgex::Unfit";
+    let lossy = c.fields.iter().any(|p| t.lossy.kind(&p.kind));
+    Ok(match (r.shape, r.nullable, lossy) {
+        (Shape::List, _, true) => {
+            format!("{list}.into_iter().map(|x| Ok({body})).collect::<Result<_, {unfit}>>()?")
         }
-        (Shape::List, _) => format!("{v}.into_iter().map(|x| {body}).collect()"),
-        (_, true) => format!("v.map(|x| {body})"),
-        (_, false) => format!("Some({body})"),
+        (Shape::List, _, false) => format!("{list}.into_iter().map(|x| {body}).collect()"),
+        (_, true, true) => format!("v.map(|x| Ok::<_, {unfit}>({body})).transpose()?"),
+        (_, true, false) => format!("v.map(|x| {body})"),
+        (_, false, _) => format!("Some({body})"),
     })
 }

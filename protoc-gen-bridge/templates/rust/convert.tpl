@@ -1,11 +1,11 @@
 {%- if let Some(list) = from %}
 /// Converts the source API's {{ schema }} to the message {{ name }}.
-pub fn {{ func }}_from_sdk({{ arg }}: {{ sdk }}) -> {{ pb }} {
-    {{ pb }} {
+pub fn {{ func }}_from_sdk({{ arg }}: {{ sdk }}) -> {{ ret }} {
+    {{ wrap.0 }}{{ pb }} {
 {%- for (field, expr) in list %}
         {{ field }}: {{ expr }},
 {%- endfor %}
-    }
+    }{{ wrap.1 }}
 }
 {% endif -%}
 {%- if let Some(list) = to %}

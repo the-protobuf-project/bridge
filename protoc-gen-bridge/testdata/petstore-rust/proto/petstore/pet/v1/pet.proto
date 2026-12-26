@@ -6,7 +6,9 @@ syntax = "proto3";
 package petstore.pet.v1;
 
 import "google/api/field_behavior.proto";
+import "google/api/field_info.proto";
 import "google/api/resource.proto";
+import "google/type/date.proto";
 import "petstore/pet/v1/enums.proto";
 import "petstore/pet/v1/types.proto";
 
@@ -43,8 +45,32 @@ message Pet {
   // The tags of the pet.
   repeated Tag tags = 5 [(google.api.field_behavior) = OPTIONAL];
 
+  // How many times the pet came to the store.
+  int32 visits = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // The weight of the pet in grams.
+  int64 weight = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // The id of the microchip of the pet.
+  string chip = 8 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_info).format = UUID4
+  ];
+
+  // The owner email of the pet.
+  string owner_email = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // A small picture of the pet.
+  bytes photo = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // The birth date of the pet.
+  google.type.Date birth_date = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // The checkups of the pet.
+  repeated google.type.Date checkups = 12 [(google.api.field_behavior) = OPTIONAL];
+
   // pet status in the store
-  PetState state = 6 [
+  PetState state = 13 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     json_name = "status"
   ];

@@ -4,10 +4,11 @@
 //! Renders the model as Rust: one template for each job.
 
 use crate::gotype::GoTypes;
-use crate::model::{Converter, Enum, Rename};
+use crate::lossy::Lossy;
+use crate::model::{Converter, Enum, Kind, Rename};
 use crate::pair::short;
 use crate::render::Piece;
-use crate::rsexpr::{read, write};
+use crate::rsfield::{read, write};
 use crate::rsnames::{conv, pb_path, sdk_field, sdk_type};
 use askama::Template;
 use kiln_abi::naming::rust_ident;
@@ -25,6 +26,8 @@ pub struct Target<'a> {
     /// The module of protoc-gen-service's output, when the bridge fills its
     /// handlers; "" for none.
     pub service: &'a str,
+    /// The messages whose converter from the SDK can fail.
+    pub lossy: &'a Lossy,
 }
 
 #[derive(Template)]
@@ -37,6 +40,10 @@ struct ConvertT<'a> {
     arg: &'static str,
     sdk: String,
     pb: String,
+    /// What the converter from the SDK returns, and what goes around the
+    /// message it builds: nothing, or what makes it a Result.
+    ret: String,
+    wrap: (&'static str, &'static str),
     from: Option<Fields>,
     to: Option<Fields>,
 }
@@ -56,13 +63,24 @@ pub fn piece<T: Template>(t: T) -> Res<Piece> {
 impl Target<'_> {
     pub fn converter(&self, c: &Converter) -> Res<Piece> {
         let name = short(&c.message);
+        let pb = pb_path(self.types, self.proto, &c.message)?;
+        let lossy = self.lossy.kind(&Kind::Message {
+            name: c.message.clone(),
+            schema: String::new(),
+        });
+        let (ret, wrap) = match lossy {
+            true => (format!("Result<{pb}, bridgex::Unfit>"), ("Ok(", ")")),
+            false => (pb.clone(), ("", "")),
+        };
         let mut t = ConvertT {
             name,
             schema: &c.schema,
             func: conv(self.types, &c.message)?,
             arg: if c.fields.is_empty() { "_v" } else { "v" },
             sdk: format!("{}::types::{}", self.sdk, sdk_type(&c.schema)),
-            pb: pb_path(self.types, self.proto, &c.message)?,
+            pb,
+            ret,
+            wrap,
             from: None,
             to: None,
         };
@@ -76,7 +94,7 @@ impl Target<'_> {
                 fields.push((
                     rust_ident(&p.field),
                     read(
-                        self.types,
+                        self,
                         p,
                         &format!("v.{}{copy}", sdk_field(&p.source)),
                         always,
@@ -99,12 +117,7 @@ impl Target<'_> {
                 }
                 fields.push((
                     sdk_field(&p.source),
-                    write(
-                        self.types,
-                        p,
-                        &format!("v.{}", rust_ident(&p.field)),
-                        p.required,
-                    )?,
+                    write(self, p, &format!("v.{}", rust_ident(&p.field)), p.required)?,
                 ));
             }
             for (property, required) in &c.spare_properties {

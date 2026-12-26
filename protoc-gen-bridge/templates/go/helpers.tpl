@@ -7,27 +7,9 @@ func Deref[T any](p *T) (v T) {
 	return v
 }
 
-// Either is the SDK's union T holding v, as the branch that from fills.
-func Either[T, V any](v V, from func(*T, V) error) (T, error) {
-	var t T
-	if err := from(&t, v); err != nil {
-		return t, status.Error(codes.Internal, "a value could not be written as the source API's union")
-	}
-	return t, nil
-}
-
 // Ptr is a pointer to v, for a field that tells unset from zero.
 func Ptr[T any](v T) *T {
 	return &v
-}
-
-// Word is a word of the source API as the SDK's type for it. The empty word
-// is what a value with no word converts to.
-func Word[T ~string](s string) (T, error) {
-	if s == "" {
-		return "", status.Error(codes.InvalidArgument, "an enum value has no word in the source API")
-	}
-	return T(s), nil
 }
 
 // Query writes the query as the Rust SDK does, so that both languages send
@@ -75,25 +57,6 @@ func Times(keys ...string) func(context.Context, *http.Request) error {
 	}
 }
 
-// Day is a date of the protos as the SDK's type for a date. A date with no
-// year, month or day, or one that is not in the calendar, is refused.
-func Day[T ~struct{ time.Time }](year, month, day int32) (T, error) {
-	t := time.Date(int(year), time.Month(month), int(day), 0, 0, 0, 0, time.UTC)
-	if year < 1 || year > 9999 || t.Month() != time.Month(month) || t.Day() != int(day) {
-		return T{}, status.Errorf(codes.InvalidArgument, "%04d-%02d-%02d is not a date", year, month, day)
-	}
-	return T{t}, nil
-}
-
-// Page is the page's number in a page token, which is the number alone.
-func Page[T ~int | ~int32 | ~int64](token string) (T, error) {
-	n, err := strconv.ParseInt(token, 10, 64)
-	if err != nil {
-		return 0, status.Errorf(codes.InvalidArgument, "the page token %q is not one that this method gave", token)
-	}
-	return T(n), nil
-}
-
 // NextPage is the token of the next page: the value of param in the link that
 // a Link header marks rel="next", or "" when there is none.
 func NextPage(link, param string) string {
@@ -112,15 +75,6 @@ func NextPage(link, param string) string {
 	return ""
 }
 
-// ID is the number at the end of a resource name: 10 of "pets/10".
-func ID[T ~int | ~int32 | ~int64](prefix, name string) (T, error) {
-	n, err := strconv.ParseInt(strings.TrimPrefix(name, prefix), 10, 64)
-	if err != nil || !strings.HasPrefix(name, prefix) {
-		return 0, status.Errorf(codes.InvalidArgument, "%q is not a name of the form %s{id}", name, prefix)
-	}
-	return T(n), nil
-}
-
 // CallError is the error of a call with no answer to use: one that did not
 // arrive, or one that could not be read.
 func CallError(op string, err error) error {
@@ -133,6 +87,14 @@ func CallError(op string, err error) error {
 	case errors.As(err, &sent):
 		return status.Error(codes.Unavailable, "the source API could not be reached")
 	}
+	return Unread(op)
+}
+
+// Unread is the error for an answer of the source API that could not be
+// read, or that holds a value its field of the reply cannot: a number too
+// large, or text that is not what its format says. It names the operation
+// and never the value.
+func Unread(op string) error {
 	return status.Errorf(codes.Internal, "the source API's answer to %s could not be read", op)
 }
 

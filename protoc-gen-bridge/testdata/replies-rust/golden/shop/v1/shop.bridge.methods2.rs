@@ -16,7 +16,8 @@ use super::*;
 pub async fn shop_service_get_errors(client: &shop_sdk::Client, _req: crate::shop::v1::GetErrorsRequest) -> Result<crate::shop::v1::GetErrorsResponse, tonic::Status> {
     let r = client.get_errors().await;
     let v = r.map_err(|e| bridgex::error("getErrors", false, e))?.into_inner();
-    Ok(crate::shop::v1::GetErrorsResponse {
-        errors: v.errors.into_iter().map(|x| crate::shop::v1::Error { line: { let x = x.line; x as i32 }, message: x.message }).collect(),
-    })
+    let read = || Ok::<_, bridgex::Unfit>(crate::shop::v1::GetErrorsResponse {
+        errors: v.errors.into_iter().map(|x| Ok(crate::shop::v1::Error { line: bridgex::fit(x.line)?, message: x.message })).collect::<Result<_, bridgex::Unfit>>()?,
+    });
+    read().map_err(|_| bridgex::unread("getErrors"))
 }

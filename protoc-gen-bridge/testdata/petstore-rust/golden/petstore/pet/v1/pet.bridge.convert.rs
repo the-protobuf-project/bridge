@@ -13,15 +13,22 @@
 use super::*;
 
 /// Converts the source API's Pet to the message Pet.
-pub fn pet_from_sdk(v: petstore_sdk::types::Pet) -> crate::petstore::pet::v1::Pet {
-    crate::petstore::pet::v1::Pet {
+pub fn pet_from_sdk(v: petstore_sdk::types::Pet) -> Result<crate::petstore::pet::v1::Pet, bridgex::Unfit> {
+    Ok(crate::petstore::pet::v1::Pet {
         name: v.id.map(|x| bridgex::name("pets/", x)).unwrap_or_default(),
         display_name: v.name,
         category: v.category.map(category_from_sdk),
         photo_uris: v.photo_urls,
         tags: v.tags.into_iter().map(tag_from_sdk).collect(),
+        visits: v.visits.map(bridgex::fit).transpose()?.unwrap_or_default(),
+        weight: v.weight.map(|x| x as i64).unwrap_or_default(),
+        chip: v.chip.map(|x| x.to_string()).unwrap_or_default(),
+        owner_email: v.owner_email.map(bridgex::mail).transpose()?.unwrap_or_default(),
+        photo: v.photo.map(bridgex::bytes).transpose()?.unwrap_or_default(),
+        birth_date: v.birth_date.map(bridgex::date).transpose()?,
+        checkups: v.checkups.into_iter().map(bridgex::date).collect::<Result<_, bridgex::Unfit>>()?,
         state: bridgex::word(v.status, pet_state_from_sdk),
-    }
+    })
 }
 
 /// Converts the message Pet to the source API's Pet.
@@ -32,6 +39,13 @@ pub fn pet_to_sdk(v: crate::petstore::pet::v1::Pet) -> Result<petstore_sdk::type
         category: v.category.map(category_to_sdk).transpose()?,
         photo_urls: v.photo_uris,
         tags: v.tags.into_iter().map(tag_to_sdk).collect::<Result<_, tonic::Status>>()?,
+        visits: Some(v.visits).filter(|x| *x != 0).map(|x| x as i64),
+        weight: Some(v.weight).filter(|x| *x != 0).map(bridgex::narrow).transpose()?,
+        chip: Some(v.chip).filter(|x| !x.is_empty()).map(|x| bridgex::uuid(&x)).transpose()?,
+        owner_email: Some(v.owner_email).filter(|x| !x.is_empty()).map(bridgex::email).transpose()?,
+        photo: Some(v.photo).filter(|x| !x.is_empty()).map(|x| bridgex::base64(&x)),
+        birth_date: v.birth_date.map(|x| bridgex::day(x.year, x.month, x.day)).transpose()?,
+        checkups: v.checkups.into_iter().map(|x| bridgex::day(x.year, x.month, x.day)).collect::<Result<_, tonic::Status>>()?,
         status: Some(v.state).filter(|x| *x != 0).map(|x| bridgex::parse(pet_state_to_sdk(x))).transpose()?,
     })
 }

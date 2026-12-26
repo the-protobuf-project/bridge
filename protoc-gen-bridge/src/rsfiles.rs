@@ -38,13 +38,6 @@ struct RootT<'a> {
     modules: Vec<(String, String)>,
 }
 
-#[derive(Template)]
-#[template(path = "rust/helpers.tpl", escape = "none")]
-struct HelpersT<'a> {
-    header: &'a str,
-    sdk: &'a str,
-}
-
 /// Every file of a Rust run, as (name, content). head gives the header of a
 /// file generated from one proto file.
 pub fn files(
@@ -135,13 +128,7 @@ pub fn files(
         }
         modules = indexes;
     }
-    out.push((
-        "bridgex.rs".to_owned(),
-        render(HelpersT {
-            header: &root,
-            sdk: target.sdk,
-        })?,
-    ));
+    out.extend(crate::rshelpers::files(target, &root)?);
     out.push((
         "bridge.rs".to_owned(),
         render(RootT {
@@ -161,7 +148,7 @@ pub fn files(
     Ok(out)
 }
 
-fn render<T: Template>(t: T) -> Res<String> {
+pub fn render<T: Template>(t: T) -> Res<String> {
     Ok(t.render().map_err(|e| e.to_string())?.trim_end().to_owned() + "\n")
 }
 

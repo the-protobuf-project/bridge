@@ -8,7 +8,7 @@
 //! filled by a google.type.Date.
 
 use crate::build::Builder;
-use crate::model::{Home, Kind, Pair};
+use crate::model::{Home, Kind, Pair, Shape};
 use crate::pair::short;
 use crate::spec::{Param, Spec};
 use kiln_abi::irv1;
@@ -26,10 +26,26 @@ impl Builder<'_, '_> {
             .pair(field, &p.name, &p.schema, p.required, home);
         let spec = self.pairer.spec;
         let special = either(spec, field, p, op).or_else(|| date(spec, field, p));
+        // A UUID, an email address, bytes or a list of dates is converted
+        // in a property only: as a parameter it does not pair.
+        let property_only = match pair.kind {
+            Kind::Uuid | Kind::Email | Kind::Bytes => true,
+            Kind::Date => pair.shape != Shape::One,
+            _ => false,
+        };
         match special {
-            Some(s) if pair.kind == Kind::Unsupported => (s, false),
+            Some(s) if matches!(pair.kind, Kind::Unsupported | Kind::Date) => (s, false),
+            _ if property_only => (unpaired(pair), false),
             _ => (pair, false),
         }
+    }
+}
+
+/// The same pair, as one the bridge does not convert.
+fn unpaired(pair: Pair) -> Pair {
+    Pair {
+        kind: Kind::Unsupported,
+        ..pair
     }
 }
 

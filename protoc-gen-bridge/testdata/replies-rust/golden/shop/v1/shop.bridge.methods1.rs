@@ -16,9 +16,10 @@ use super::*;
 pub async fn shop_service_get_limit(client: &shop_sdk::Client, _req: crate::shop::v1::GetLimitRequest) -> Result<crate::shop::v1::GetLimitResponse, tonic::Status> {
     let r = client.get_limit().await;
     let v = r.map_err(|e| bridgex::error("getLimit", false, e))?.into_inner();
-    Ok(crate::shop::v1::GetLimitResponse {
-        max_days: v.max_days.map(|x| x as i32).unwrap_or_default(),
-    })
+    let read = || Ok::<_, bridgex::Unfit>(crate::shop::v1::GetLimitResponse {
+        max_days: v.max_days.map(bridgex::fit).transpose()?.unwrap_or_default(),
+    });
+    read().map_err(|_| bridgex::unread("getLimit"))
 }
 
 /// GetOwner calls getOwner (GET /owner) of the source API.

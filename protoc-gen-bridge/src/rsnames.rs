@@ -60,7 +60,13 @@ pub fn sdk_field(s: &str) -> String {
 /// The Rust type of a scalar of the source API, as progenitor writes it.
 pub fn sdk_scalar(kind: &str, format: &str) -> &'static str {
     match (kind, format) {
-        ("integer", "int32") => "i32",
+        ("integer", "int8") => "i8",
+        ("integer", "int16") => "i16",
+        ("integer", "int32" | "int") => "i32",
+        ("integer", "uint8") => "u8",
+        ("integer", "uint16") => "u16",
+        ("integer", "uint32" | "uint") => "u32",
+        ("integer", "uint64") => "u64",
         ("integer", _) => "i64",
         ("number", "float") => "f32",
         ("number", _) => "f64",
