@@ -37,7 +37,7 @@ is private and the module is not on the Bazel Central Registry.
 - A number that does not fit its field is an error and is not cut; a uuid,
   an email address, base64 bytes and a date convert both ways in a property.
   A bad value is INTERNAL from the source's answer and INVALID_ARGUMENT from
-  a request, before any call (`formats.json`, 27 cases; DESIGN.md, Values).
+  a request, before any call (`numbers.json`, `formats.json`; DESIGN.md, Values).
 - Checks that pass: `cargo fmt --check`, `cargo clippy -D warnings`,
   `cargo test`, `kiln plugin test` (five golden cases: petstore, petstore-rust,
   petstore-rust-service, replies, replies-rust), `gofmt -l`,

@@ -56,30 +56,6 @@
     "reply": {"pet":{"name":"pets/32","displayName":"rex","ownerEmail":"ren\u00e9@example.com"}}
   },
   {
-    "name": "a number too large for its field is not cut",
-    "method": "/petstore.pet.v1.PetService/FindPetId",
-    "request": {"petId":"22"},
-    "http": {"method":"GET","path":"/pet/22"},
-    "respond": {"status":200,"body":{"id":22,"name":"p","photoUrls":[],"visits":2147483648}},
-    "code": "INTERNAL"
-  },
-  {
-    "name": "a number too small for its field is not cut",
-    "method": "/petstore.pet.v1.PetService/FindPetId",
-    "request": {"petId":"23"},
-    "http": {"method":"GET","path":"/pet/23"},
-    "respond": {"status":200,"body":{"id":23,"name":"p","photoUrls":[],"visits":-2147483649}},
-    "code": "INTERNAL"
-  },
-  {
-    "name": "a number too large for the source's own type",
-    "method": "/petstore.pet.v1.PetService/FindPetId",
-    "request": {"petId":"24"},
-    "http": {"method":"GET","path":"/pet/24"},
-    "respond": {"status":200,"body":{"id":24,"name":"p","photoUrls":[],"weight":4294967296}},
-    "code": "INTERNAL"
-  },
-  {
     "name": "text that is not base64",
     "method": "/petstore.pet.v1.PetService/FindPetId",
     "request": {"petId":"25"},
@@ -150,18 +126,6 @@
     "http": {"method":"GET","path":"/pet/36"},
     "respond": {"status":200,"body":{"id":36,"name":"p","photoUrls":[],"ownerEmail":""}},
     "code": "INTERNAL"
-  },
-  {
-    "name": "a number below what the source takes is refused before any call",
-    "method": "/petstore.pet.v1.PetService/AddPet",
-    "request": {"pet":{"displayName":"rex","weight":"-1"}},
-    "code": "INVALID_ARGUMENT"
-  },
-  {
-    "name": "a number above what the source takes is refused before any call",
-    "method": "/petstore.pet.v1.PetService/AddPet",
-    "request": {"pet":{"displayName":"rex","weight":"4294967296"}},
-    "code": "INVALID_ARGUMENT"
   },
   {
     "name": "text that is not a uuid is refused before any call",
