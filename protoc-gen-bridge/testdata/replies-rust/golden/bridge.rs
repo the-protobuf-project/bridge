@@ -10,6 +10,8 @@
 //! names this file.
 #[path = "bridgex.rs"]
 pub mod bridgex;
+#[path = "shop/v1/bridge.register.rs"]
+mod shop_v1_register;
 #[path = "shop/v1/shop.bridge.methods1.rs"]
 mod shop_v1_shop_methods1;
 #[path = "shop/v1/shop.bridge.methods2.rs"]
@@ -17,6 +19,7 @@ mod shop_v1_shop_methods2;
 #[path = "shop/v1/shop.bridge.service.rs"]
 mod shop_v1_shop_service;
 
+pub use shop_v1_register::*;
 pub use shop_v1_shop_methods1::*;
 pub use shop_v1_shop_methods2::*;
 pub use shop_v1_shop_service::*;

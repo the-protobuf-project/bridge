@@ -20,16 +20,22 @@ mod petstore_pet_v1_pet_service_methods1;
 mod petstore_pet_v1_pet_service_methods2;
 #[path = "petstore/pet/v1/pet_service.bridge.service.rs"]
 mod petstore_pet_v1_pet_service_service;
+#[path = "petstore/pet/v1/bridge.register.rs"]
+mod petstore_pet_v1_register;
 #[path = "petstore/pet/v1/types.bridge.convert.rs"]
 mod petstore_pet_v1_types_convert;
 #[path = "petstore/store/v1/enums.bridge.enums.rs"]
 mod petstore_store_v1_enums_enums;
 #[path = "petstore/store/v1/order.bridge.convert.rs"]
 mod petstore_store_v1_order_convert;
+#[path = "petstore/store/v1/bridge.register.rs"]
+mod petstore_store_v1_register;
 #[path = "petstore/store/v1/store_service.bridge.methods.rs"]
 mod petstore_store_v1_store_service_methods;
 #[path = "petstore/store/v1/store_service.bridge.service.rs"]
 mod petstore_store_v1_store_service_service;
+#[path = "petstore/user/v1/bridge.register.rs"]
+mod petstore_user_v1_register;
 #[path = "petstore/user/v1/user.bridge.convert.rs"]
 mod petstore_user_v1_user_convert;
 #[path = "petstore/user/v1/user_service.bridge.methods.rs"]
@@ -42,11 +48,14 @@ pub use petstore_pet_v1_pet_convert::*;
 pub use petstore_pet_v1_pet_service_methods1::*;
 pub use petstore_pet_v1_pet_service_methods2::*;
 pub use petstore_pet_v1_pet_service_service::*;
+pub use petstore_pet_v1_register::*;
 pub use petstore_pet_v1_types_convert::*;
 pub use petstore_store_v1_enums_enums::*;
 pub use petstore_store_v1_order_convert::*;
+pub use petstore_store_v1_register::*;
 pub use petstore_store_v1_store_service_methods::*;
 pub use petstore_store_v1_store_service_service::*;
+pub use petstore_user_v1_register::*;
 pub use petstore_user_v1_user_convert::*;
 pub use petstore_user_v1_user_service_methods::*;
 pub use petstore_user_v1_user_service_service::*;

@@ -15,6 +15,20 @@ a line for each method that is not generated or does not carry a field over:
 - UploadFile is not generated and returns UNIMPLEMENTED: its body is not JSON.
 ```
 
+## Every service of a package at once
+
+An API with a service for each resource has hundreds of services, so the
+plugin writes one function for each proto package that registers them all:
+
+```go
+petpbbridge.Register(server, client) // any grpc.ServiceRegistrar
+```
+
+```rust
+let mut routes = tonic::service::Routes::builder();
+bridge::register_petstore_pet_v1(&mut routes, &client);
+```
+
 ## The Rust hook into protoc-gen-service
 
 With `rust_service=<module>` (the `rust_service_module` of

@@ -5,20 +5,16 @@
 
 mod support;
 
-use petstore::bridge::{PetServiceBridge, StoreServiceBridge, UserServiceBridge};
-use petstore::petstore::pet::v1::pet_service_server::PetServiceServer;
-use petstore::petstore::store::v1::store_service_server::StoreServiceServer;
-use petstore::petstore::user::v1::user_service_server::UserServiceServer;
+use petstore::bridge;
 use prost_reflect::DescriptorPool;
 use tonic::transport::server::Router;
 
 fn serve(_pool: &DescriptorPool, client: petstore_sdk::Client) -> Router {
-    tonic::transport::Server::builder()
-        .add_service(PetServiceServer::new(PetServiceBridge::new(client.clone())))
-        .add_service(StoreServiceServer::new(StoreServiceBridge::new(
-            client.clone(),
-        )))
-        .add_service(UserServiceServer::new(UserServiceBridge::new(client)))
+    let mut routes = tonic::service::Routes::builder();
+    bridge::register_petstore_pet_v1(&mut routes, &client);
+    bridge::register_petstore_store_v1(&mut routes, &client);
+    bridge::register_petstore_user_v1(&mut routes, &client);
+    tonic::transport::Server::builder().add_routes(routes.routes())
 }
 
 #[tokio::test]

@@ -71,6 +71,9 @@ pub fn files(
             }
         }
     }
+    for (file, pieces) in crate::register::rust(m, target)? {
+        jobs.entry((file, "register")).or_default().extend(pieces);
+    }
     for c in &m.converters {
         jobs.entry((&c.file, "convert"))
             .or_default()
@@ -95,16 +98,25 @@ pub fn files(
             } else {
                 String::new()
             };
-            let path = format!("{base}.bridge.{job}{n}.rs");
+            // The register job is of the whole package, and named for no file.
+            let dir = base.rsplit_once('/').map_or("", |(d, _)| d);
+            let (path, name) = match *job {
+                "register" => (
+                    format!("{dir}/bridge.register{n}.rs"),
+                    format!("{dir}_register{n}"),
+                ),
+                _ => (
+                    format!("{base}.bridge.{job}{n}.rs"),
+                    format!("{base}_{job}{n}"),
+                ),
+            };
+            let path = path.trim_start_matches('/').to_owned();
             let t = FileT {
                 header: &head(file),
                 bodies: group.clone(),
             };
             out.push((path.clone(), render(t)?));
-            modules.push((
-                path,
-                snake(&format!("{base}_{job}{n}").replace(['/', '.', '-'], "_")),
-            ));
+            modules.push((path, snake(&name.replace(['/', '.', '-'], "_"))));
         }
     }
     modules.sort_by(|a, b| a.1.cmp(&b.1));

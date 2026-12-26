@@ -39,6 +39,7 @@ pub fn files(
         let name = match (job, many) {
             ("service", _) => format!("{base}.bridge.go"),
             ("helpers", _) => "bridge.helpers.go".to_owned(),
+            ("register", _) => "bridge.register.go".to_owned(),
             (_, false) => format!("{base}.bridge.{job}.go"),
             (_, true) => format!("{base}.bridge.{job}{}.go", i + 1),
         };

@@ -167,6 +167,7 @@ pub fn pieces(m: &Model, target: &Target) -> Res<Vec<(String, &'static str, Piec
             }
         }
     }
+    out.extend(crate::register::go(m, target)?);
     for c in &m.converters {
         out.push((c.file.clone(), "convert", converter(c, target)?));
     }

@@ -38,6 +38,7 @@ mod pack;
 mod paging;
 mod pair;
 mod params;
+mod register;
 mod render;
 mod rsexpr;
 mod rsfiles;

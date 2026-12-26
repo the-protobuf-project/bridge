@@ -175,10 +175,10 @@ without an error.
   GraphQL sources.
 
 - The GitHub example is built with adopt at 915b562 (when it was onramp).
-  adopt's main names one service for each resource, not one for each
-  domain, so `bridge.yaml` and the cases, which name methods by service,
-  do not fit it yet. Its protos did not link either (adopt issue 20,
-  fixed in its pull request 21).
+  adopt's main has a service for each resource. Each method keeps its name
+  there, so only service names change. Two things stop the move: its Go
+  packages import each other in a circle (adopt issue 22), and it writes
+  oneofs, which the Rust converters do not fill (16 errors).
 
 ## To decide
 

@@ -24,11 +24,8 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	"example.com/petstore/gen/pet/v1"
 	"example.com/petstore/gen/pet/v1/petpbbridge"
-	"example.com/petstore/gen/store/v1"
 	"example.com/petstore/gen/store/v1/storepbbridge"
-	"example.com/petstore/gen/user/v1"
 	"example.com/petstore/gen/user/v1/userpbbridge"
 	"example.com/petstore/sdk"
 )
@@ -103,9 +100,9 @@ func run(t *testing.T, c testCase) {
 	}
 	lis := bufconn.Listen(1 << 20)
 	srv := grpc.NewServer()
-	petpb.RegisterPetServiceServer(srv, petpbbridge.NewPetServiceBridge(client))
-	storepb.RegisterStoreServiceServer(srv, storepbbridge.NewStoreServiceBridge(client))
-	userpb.RegisterUserServiceServer(srv, userpbbridge.NewUserServiceBridge(client))
+	petpbbridge.Register(srv, client)
+	storepbbridge.Register(srv, client)
+	userpbbridge.Register(srv, client)
 	go srv.Serve(lis)
 	defer srv.Stop()
 	conn, err := grpc.NewClient("passthrough:///bridge", grpc.WithTransportCredentials(insecure.NewCredentials()),
