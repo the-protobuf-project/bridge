@@ -53,7 +53,7 @@ pub async fn shop_service_list_events(client: &shop_sdk::Client, _req: crate::sh
     let r = client.list_events().await;
     let v = r.map_err(|e| bridgex::error("listEvents", false, e))?.into_inner();
     Ok(crate::shop::v1::ListEventsResponse {
-        events: v.into_iter().map(|x| crate::shop::v1::Event { kind: x.kind.unwrap_or_default(), count: x.count.unwrap_or_default() }).collect(),
+        events: v.into_iter().map(|x| crate::shop::v1::Event { kind: x.kind.unwrap_or_default(), count: x.count.unwrap_or_default(), owner_kind: Default::default() }).collect(),
     })
 }
 

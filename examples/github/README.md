@@ -122,3 +122,18 @@ A property `name` that is not an id (a license's "MIT License") is
 which property is the id. The bridge does not guess: `bridge.yaml` says so
 for the license, and the case "a license" checks `licenses/mit`. Every other
 such message leaves both fields empty, and the report lists it.
+
+## adopt's newer layout
+
+This example is built with adopt at 915b562. adopt's main writes a service
+for each resource (564, not 45). Every method keeps its name, so
+`bridge.yaml` and the cases need only new service names. Two things are in
+the way:
+
+- The Go code of the protos does not compile: 11 proto packages import each
+  other in a circle (adopt issue 22).
+- With new service names Rust builds and 37 of the 49 cases pass. The other
+  12 fail because the protos changed: a count beside a list is now a field,
+  a resource sent whole is a message and no longer a name, some list fields
+  have other names, and two methods lost their call. Each needs its reply
+  written again and checked in both languages, which waits for the Go side.

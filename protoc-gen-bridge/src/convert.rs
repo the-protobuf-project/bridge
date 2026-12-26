@@ -75,6 +75,16 @@ fn one(
     fill(p, cfg, file, m, schema_name, &schema)
 }
 
+/// The oneof a field is in, or "". The oneof that proto3 writes for an
+/// optional field, named for the field after "_", is none.
+fn oneof(f: &irv1::Field) -> &str {
+    let name = short(&f.oneof);
+    match name.strip_prefix('_') {
+        Some(field) if field == short(&f.node.name) => "",
+        _ => name,
+    }
+}
+
 /// The converter of the message m and the object schema, which key names:
 /// its name in components, or where it is written in place.
 pub fn fill(
@@ -102,6 +112,14 @@ pub fn fill(
             .get(&f.node.name)
             .unwrap_or(&f.json_name)
             .as_str();
+        // The bridge fills no oneof: a member of one is reported, not paired.
+        if !oneof(f).is_empty() {
+            left.remove(source);
+            c.skipped.push(format!(
+                "field {name}: it is in a oneof, which the bridge does not fill"
+            ));
+            continue;
+        }
         let Some(property) = schema.properties.get(source) else {
             c.skipped.push(format!(
                 "field {name}: the schema {schema_name} has no property {source}"
@@ -135,11 +153,16 @@ pub fn fill(
         }
     }
     let paired: BTreeSet<&str> = c.fields.iter().map(|p| p.field.as_str()).collect();
+    // What prost names in the struct: a field, or the oneof it is in.
+    let mut seen = BTreeSet::new();
     c.spare_fields = m
         .fields
         .iter()
-        .map(|f| short(&f.node.name))
-        .filter(|f| !paired.contains(f))
+        .map(|f| match oneof(f) {
+            "" => short(&f.node.name),
+            name => name,
+        })
+        .filter(|f| !paired.contains(f) && seen.insert(*f))
         .map(str::to_owned)
         .collect();
     let used: BTreeSet<&str> = c.fields.iter().map(|p| p.source.as_str()).collect();

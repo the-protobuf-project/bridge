@@ -108,6 +108,15 @@ message Event {
 
   // How many times.
   int64 count = 2;
+
+  // The shape the source sends for owner.
+  oneof owner_kind {
+    // The owner, by login.
+    string owner = 3;
+
+    // The owner, by number.
+    int64 owner_number = 4;
+  }
 }
 
 // One stat.

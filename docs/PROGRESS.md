@@ -176,9 +176,9 @@ without an error.
 
 - The GitHub example is built with adopt at 915b562 (when it was onramp).
   adopt's main has a service for each resource. Each method keeps its name
-  there, so only service names change. Two things stop the move: its Go
-  packages import each other in a circle (adopt issue 22), and it writes
-  oneofs, which the Rust converters do not fill (16 errors).
+  there. Its Go packages import each other in a circle (adopt issue 22),
+  so only Rust was tried: 37 of the 49 cases pass with new service names.
+  The 12 others need new replies or work: see examples/github/README.md.
 
 ## To decide
 
