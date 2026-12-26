@@ -66,6 +66,10 @@ pub fn read(t: &Target, p: &Pair, src: &str, always: bool) -> Res<String> {
         }
         (Shape::One, false, false) => format!("{src}{}{each}.unwrap_or_default()", c.map()),
         // A null in the list reads as the value's default.
+        (Shape::List, ..) if p.holes && fallible => format!(
+            "{src}.into_iter().map(|x| Ok(x{}{each}.unwrap_or_default())){collect}",
+            c.map()
+        ),
         (Shape::List, ..) if p.holes => format!(
             "{src}.into_iter().map(|x| x{}.unwrap_or_default()).collect()",
             c.map()

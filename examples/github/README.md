@@ -1,7 +1,7 @@
 # The GitHub example
 
 The whole of GitHub's REST API through the bridge, in Go and in Rust: 1,307
-operations, 46 proto packages, 45 services. It is here to find what a large
+operations, 46 proto packages, 564 services (one for each resource). It is here to find what a large
 document from someone else breaks, which Petstore cannot show.
 
 Nothing here calls GitHub's API. `generate.sh` fetches the OpenAPI document
@@ -41,13 +41,13 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | | Go | Rust |
 | --- | --- | --- |
 | Methods | 1,307 | 1,307 |
-| Generated | 1,081 | 1,061 |
-| Reported, answer UNIMPLEMENTED | 226 | 246 |
+| Generated | 1,148 | 1,128 |
+| Reported, answer UNIMPLEMENTED | 159 | 179 |
 | Operations the SDK generator cannot read | 3 | 42 |
-| Bridge files, none over 200 lines | 680 | 1,171 |
+| Bridge files, none over 200 lines | 2,281 | 2,364 |
 | Cases that pass | 53 of 53 | 53 of 53 |
-| Generated cases, Go and Rust the same | 2,024 | 2,024 |
-| Read methods those cover | 540 | 540 |
+| Generated cases, Go and Rust the same | 2,239 | 2,239 |
+| Read methods those cover | 596 | 596 |
 
 `bridge.report.md`, written beside the code, has the reason for every method
 that is not generated. The main ones, counted in the Go report:
@@ -89,8 +89,8 @@ where a date not in the calendar is INVALID_ARGUMENT before any call.
 
 ## Go against Rust, on every read method
 
-`just github` ends with a differential test. `go/casegen` writes up to four cases for each of the 540 read methods both languages
-generate (2,024 cases): every field and property set, only the required
+`just github` ends with a differential test. `go/casegen` writes up to four cases for each of the 596 read methods both languages
+generate (2,239 cases): every field and property set, only the required
 ones, nulls wherever the schema allows, and an answer that is not JSON. Go
 runs them and records the request and the reply; Rust must match. A
 difference not listed in `differences.txt` fails the run.
@@ -124,17 +124,10 @@ which property is the id. The bridge does not guess: `bridge.yaml` says so
 for the license, and the case "a license" checks `licenses/mit`. Every other
 such message leaves both fields empty, and the report lists it.
 
-## adopt's newer layout
+## Which adopt
 
-This example is built with adopt at 915b562. adopt's main writes a service
-for each resource (564, not 45). Every method keeps its name, so
-`bridge.yaml` and the cases need only new service names. Two things are in
-the way:
-
-- The Go code of the protos does not compile: 11 proto packages import each
-  other in a circle (adopt issue 22).
-- With new service names Rust builds and 37 of the 49 cases pass. The other
-  12 fail because the protos changed: a count beside a list is now a field,
-  a resource sent whole is a message and no longer a name, some list fields
-  have other names, and two methods lost their call. Each needs its reply
-  written again and checked in both languages, which waits for the Go side.
+The example needs adopt at b132913 or later: a service for each resource,
+and no proto packages that import each other. Each bridge package has one
+`Register` function (Rust: `register_<package>`), so the tests add all 564
+services in 45 lines. A list of resources is now a list of messages; one
+that may hold nulls reads a null as an empty message, and a case checks it.

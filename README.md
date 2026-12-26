@@ -187,7 +187,7 @@ runs the GitHub example.
 | Rust hook into protoc-gen-service (`handlers()`) | Works, tested in `rust-service`, not in CI |
 | Bodies that are not one JSON object; the binary format; uuid, email and byte as parameters | Reported, not converted |
 | uuid, email, byte and date properties; a number that does not fit its field | Works, tested: converted both ways, or an error |
-| GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 1,081 (Go) and 1,061 (Rust) methods generated, the rest reported |
+| GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 1,148 (Go) and 1,128 (Rust) methods generated, the rest reported |
 | oneOf, allOf, nested resource names, OpenAPI 3.1, paging by a cursor | Not supported or not tried |
 | Bazel: the plugin, its tests and the rule `bridge_gen` | Works; ready for the BCR, not published |
 | Release binaries (linux and macos, x86_64 and aarch64) | Set up; not run yet, the next tag is the first |

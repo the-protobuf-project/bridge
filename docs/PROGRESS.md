@@ -47,12 +47,12 @@ is private and the module is not on the Bazel Central Registry.
 
 ## GitHub's REST API (`examples/github`, `just github`)
 
-- The whole document, 1,307 operations: adopt writes 46 packages and 641
-  proto files; both SDKs, the protos' code and the bridge compile; `go vet`,
+- The whole document, 1,307 operations: adopt writes 46 packages, 564 services and
+  3,402 proto files; both SDKs, the protos' code and the bridge compile; `go vet`,
   `gofmt`, `cargo fmt --check` and `cargo clippy -D warnings` pass; a second
-  run is byte-identical. Generated: 1,081 methods in Go, 1,061 in Rust. The other
-  226 and 246 are in the report and answer UNIMPLEMENTED. Bridge files: 680 in
-  Go, 1,171 in Rust, none over 200 lines.
+  run is byte-identical. Generated: 1,148 methods in Go, 1,128 in Rust. The other
+  159 and 179 are in the report and answer UNIMPLEMENTED. Bridge files: 2,281 in
+  Go, 2,364 in Rust, none over 200 lines.
 - 53 shared cases pass in both languages, against a local mock: 18 reads, 13
   errors, 8 writes and 14 replies (`examples/github/cases`).
 - `bridge.yaml` switches on six writes, names the id or the field of a few
@@ -100,7 +100,7 @@ is private and the module is not on the Bazel Central Registry.
 
 ### Go against Rust, on every read method
 
-`just github` ends by running 2,024 generated cases over 540 read methods
+`just github` ends by running 2,239 generated cases over 596 read methods
 in Go and requiring the same request and reply from Rust. It found three
 differences, all in Go and all fixed; `examples/github/README.md` has them.
 
@@ -175,11 +175,11 @@ differences, all in Go and all fixed; `examples/github/README.md` has them.
   page_token are not sent, and the report says so for each method.
 - protoc-gen-service's application shell (Go needs `store=true` today), the
   cache, database, events, MCP and Code Mode layers over it; GraphQL sources.
-- The GitHub example is built with adopt at 915b562 (when it was onramp).
-  adopt's main has a service for each resource. Each method keeps its name
-  there. Its Go packages import each other in a circle (adopt issue 22),
-  so only Rust was tried: 37 of the 49 cases pass with new service names.
-  The 12 others need new replies or work: see examples/github/README.md.
+- A oneof is reported and left empty; converting one is not done.
+- A list of messages that may each be null reads a null as an empty
+  message. Only the GitHub example checks it, which CI does not run.
+- adopt's AIP routes (the default) can still give proto packages that
+  import each other; `--http-routes source`, which the bridge needs, cannot.
 
 ## To decide
 
