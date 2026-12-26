@@ -6,10 +6,11 @@
 
 use crate::build::Builder;
 use crate::goscope::Target;
+use crate::lossy::Lossy;
 use crate::model::Model;
 use crate::pair::Pairer;
 use crate::{config, convert, enums, gopath, gotype, names, pack, params, render, spec};
-use crate::{rsfiles, rsrender};
+use crate::{goformat, gohelpers, rsfield, rsfiles, rsrender};
 use askama::Template;
 use kiln_abi::header::{self, Info};
 use kiln_abi::plugin::{Gen, GenResult};
@@ -85,6 +86,7 @@ fn write_rust(g: &Gen, model: &Model, types: &gotype::GoTypes, p: &params::Param
         sdk: &p.sdk,
         proto: &p.rust_proto,
         service: &p.rust_service,
+        lossy: &Lossy::new(model, rsfield::lossy),
     };
     for (name, content) in rsfiles::files(model, &target, &head)? {
         g.write(name, content);
@@ -100,6 +102,7 @@ fn write_go(g: &Gen, model: &Model, types: &gotype::GoTypes, p: &params::Params)
         sdk: &p.sdk,
         helpers: &shared.path,
         service: &p.service,
+        lossy: &Lossy::new(model, goformat::lossy),
     };
     let pieces = render::pieces(model, &target)?;
     let mut jobs: BTreeMap<(&str, &str), Vec<&render::Piece>> = BTreeMap::new();
@@ -135,14 +138,10 @@ fn write_go(g: &Gen, model: &Model, types: &gotype::GoTypes, p: &params::Params)
             p.source_relative,
             &p.module,
         )?;
-        for (name, content) in pack::files(
-            "",
-            "helpers",
-            &head(first),
-            &shared.name,
-            &[&render::helpers()?],
-        )? {
-            out.push((format!("{dir}/{name}"), content));
+        for (job, piece) in gohelpers::all(types)? {
+            for (name, content) in pack::files("", job, &head(first), &shared.name, &[&piece])? {
+                out.push((format!("{dir}/{name}"), content));
+            }
         }
     }
     for (name, content) in out {

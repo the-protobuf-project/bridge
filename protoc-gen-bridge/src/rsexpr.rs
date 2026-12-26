@@ -4,9 +4,10 @@
 //! Rust expressions that convert one value between prost's types and the
 //! SDK's. Values are owned: each expression takes its input by value.
 
-use crate::gotype::GoTypes;
-use crate::model::{Kind, Pair, Shape};
-use crate::rsnames::{conv, is_set, pb_scalar, sdk_field, sdk_scalar};
+use crate::ints::checked;
+use crate::model::Kind;
+use crate::rsnames::{conv, pb_scalar, sdk_field, sdk_scalar};
+use crate::rsrender::Target;
 
 type Res<T> = Result<T, String>;
 
@@ -30,7 +31,7 @@ impl Conv {
     }
 
     /// ".map(...)" over an iterator or an Option, or nothing.
-    fn map(&self) -> String {
+    pub fn map(&self) -> String {
         match self {
             Conv::Same => String::new(),
             Conv::Call(f) => format!(".map({f})"),
@@ -39,62 +40,72 @@ impl Conv {
     }
 }
 
-/// Whether prost holds the field of this pair in an Option.
-fn optional(p: &Pair) -> bool {
-    p.shape == Shape::One
-        && (p.presence || matches!(p.kind, Kind::Message { .. } | Kind::Timestamp | Kind::Date))
-}
-
-/// The proto value of one SDK value.
-pub fn from(types: &GoTypes, kind: &Kind) -> Res<Conv> {
+/// The proto value of one SDK value, and whether it is a Result, which fails
+/// with bridgex::Unfit for a value that the proto field cannot hold.
+pub fn from(t: &Target, kind: &Kind) -> Res<(Conv, bool)> {
+    let conv = |name: &str| conv(t.types, name);
     Ok(match kind {
         Kind::Scalar {
             proto,
             source,
             format,
-        } if pb_scalar(proto) == sdk_scalar(source, format) => Conv::Same,
-        Kind::Scalar { proto, .. } => Conv::Body(format!("x as {}", pb_scalar(proto))),
-        Kind::Enum { name, .. } => {
-            Conv::Body(format!("{}_from_sdk(&x.to_string())", conv(types, name)?))
-        }
-        Kind::Message { name, .. } => Conv::Call(format!("{}_from_sdk", conv(types, name)?)),
-        Kind::Timestamp => Conv::Call("bridgex::timestamp".into()),
+        } => match (sdk_scalar(source, format), pb_scalar(proto)) {
+            (sdk, pb) if sdk == pb => (Conv::Same, false),
+            (sdk, pb) if checked(sdk, pb) => (Conv::Call("bridgex::fit".into()), true),
+            (_, pb) => (Conv::Body(format!("x as {pb}")), false),
+        },
+        Kind::Enum { name, .. } => (
+            Conv::Body(format!("{}_from_sdk(&x.to_string())", conv(name)?)),
+            false,
+        ),
+        Kind::Message { name, .. } => (
+            Conv::Call(format!("{}_from_sdk", conv(name)?)),
+            t.lossy.kind(kind),
+        ),
+        Kind::Timestamp => (Conv::Call("bridgex::timestamp".into()), false),
+        Kind::Date => (Conv::Call("bridgex::date".into()), true),
+        Kind::Uuid => (Conv::Body("x.to_string()".into()), false),
+        Kind::Email => (Conv::Call("bridgex::mail".into()), true),
+        Kind::Bytes => (Conv::Call("bridgex::bytes".into()), true),
         Kind::Id {
             prefix, property, ..
-        } if !property.is_empty() => Conv::Body(format!(
-            "bridgex::name({prefix:?}, x.{})",
-            sdk_field(property)
-        )),
-        Kind::Id { prefix, .. } => Conv::Body(format!("bridgex::name({prefix:?}, x)")),
-        Kind::Either { .. } | Kind::Date => {
-            return Err("a union or a date is never read".into());
+        } if !property.is_empty() => {
+            let id = format!("bridgex::name({prefix:?}, x.{})", sdk_field(property));
+            (Conv::Body(id), false)
         }
+        Kind::Id { prefix, .. } => (Conv::Body(format!("bridgex::name({prefix:?}, x)")), false),
+        Kind::Either { .. } => return Err("a union is never read".into()),
         Kind::Unsupported => return Err("a value that does not pair reached the renderer".into()),
     })
 }
 
-/// The SDK value of one proto value, and whether it is a Result.
-pub fn to(types: &GoTypes, kind: &Kind) -> Res<(Conv, bool)> {
+/// The SDK value of one proto value, and whether it is a Result, which fails
+/// with a status for a value that the SDK does not take.
+pub fn to(t: &Target, kind: &Kind) -> Res<(Conv, bool)> {
+    let conv = |name: &str| conv(t.types, name);
     Ok(match kind {
         Kind::Scalar {
             proto,
             source,
             format,
-        } if pb_scalar(proto) == sdk_scalar(source, format) => (Conv::Same, false),
-        Kind::Scalar { source, format, .. } => (
-            Conv::Body(format!("x as {}", sdk_scalar(source, format))),
-            false,
-        ),
+        } => match (pb_scalar(proto), sdk_scalar(source, format)) {
+            (pb, sdk) if pb == sdk => (Conv::Same, false),
+            (pb, sdk) if checked(pb, sdk) => (Conv::Call("bridgex::narrow".into()), true),
+            (_, sdk) => (Conv::Body(format!("x as {sdk}")), false),
+        },
         Kind::Enum { name, .. } => (
-            Conv::Body(format!("bridgex::parse({}_to_sdk(x))", conv(types, name)?)),
+            Conv::Body(format!("bridgex::parse({}_to_sdk(x))", conv(name)?)),
             true,
         ),
-        Kind::Message { name, .. } => (Conv::Call(format!("{}_to_sdk", conv(types, name)?)), true),
+        Kind::Message { name, .. } => (Conv::Call(format!("{}_to_sdk", conv(name)?)), true),
         Kind::Timestamp => (Conv::Call("bridgex::datetime".into()), true),
         Kind::Date => (
             Conv::Body("bridgex::day(x.year, x.month, x.day)".into()),
             true,
         ),
+        Kind::Uuid => (Conv::Body("bridgex::uuid(&x)".into()), true),
+        Kind::Email => (Conv::Call("bridgex::email".into()), true),
+        Kind::Bytes => (Conv::Body("bridgex::base64(&x)".into()), false),
         Kind::Id { property, .. } if !property.is_empty() => {
             return Err("a name made from a whole resource is never written".into());
         }
@@ -110,87 +121,5 @@ pub fn to(types: &GoTypes, kind: &Kind) -> Res<(Conv, bool)> {
         ),
         Kind::Either { .. } => return Err("the method writes a union itself".into()),
         Kind::Unsupported => return Err("a value that does not pair reached the renderer".into()),
-    })
-}
-
-/// The proto field's value, read from the SDK expression src. always says
-/// the SDK holds the value itself and not an Option of it.
-pub fn read(types: &GoTypes, p: &Pair, src: &str, always: bool) -> Res<String> {
-    let c = from(types, &p.kind)?;
-    // progenitor holds a list or a map that may be null in an Option.
-    let src = &if p.shape != Shape::One && p.nullable {
-        format!("{src}.unwrap_or_default()")
-    } else {
-        src.to_owned()
-    };
-    Ok(match (p.shape, always, optional(p)) {
-        (Shape::One, true, true) => format!("Some({})", c.of(src)),
-        (Shape::One, true, false) => c.of(src),
-        (Shape::One, false, true) => format!("{src}{}", c.map()),
-        // One short line, where a map over the Option would be four in a
-        // message that has many enums.
-        (Shape::One, false, false) if matches!(p.kind, Kind::Enum { .. }) => {
-            let Kind::Enum { name, .. } = &p.kind else {
-                unreachable!()
-            };
-            format!("bridgex::word({src}, {}_from_sdk)", conv(types, name)?)
-        }
-        (Shape::One, false, false) => format!("{src}{}.unwrap_or_default()", c.map()),
-        // A null in the list reads as the value's default.
-        (Shape::List, ..) if p.holes => format!(
-            "{src}.into_iter().map(|x| x{}.unwrap_or_default()).collect()",
-            c.map()
-        ),
-        (Shape::List, ..) if matches!(c, Conv::Same) => src.to_owned(),
-        (Shape::List, ..) => format!("{src}.into_iter(){}.collect()", c.map()),
-        (Shape::Map, ..) if matches!(c, Conv::Same) => src.to_owned(),
-        (Shape::Map, ..) => format!(
-            "{src}.into_iter().map(|(k, x)| (k, {})).collect()",
-            c.of("x")
-        ),
-    })
-}
-
-/// The SDK field's value, written from the proto expression src. always
-/// says the SDK wants the value itself and not an Option of it.
-pub fn write(types: &GoTypes, p: &Pair, src: &str, always: bool) -> Res<String> {
-    let (c, fallible) = to(types, &p.kind)?;
-    let (q, collect) = if fallible {
-        ("?", ".collect::<Result<_, tonic::Status>>()?")
-    } else {
-        ("", ".collect()")
-    };
-    let many = match p.shape {
-        Shape::One => String::new(),
-        _ if matches!(c, Conv::Same) => src.to_owned(),
-        Shape::List => format!("{src}.into_iter(){}{collect}", c.map()),
-        Shape::Map if fallible => format!(
-            "{src}.into_iter().map(|(k, x)| {}.map(|y| (k, y))){collect}",
-            c.of("x")
-        ),
-        Shape::Map => format!(
-            "{src}.into_iter().map(|(k, x)| (k, {})){collect}",
-            c.of("x")
-        ),
-    };
-    Ok(match (p.shape, always, optional(p)) {
-        (Shape::List | Shape::Map, ..) if p.nullable => {
-            format!("Some({many}).filter(|x| !x.is_empty())")
-        }
-        (Shape::List | Shape::Map, ..) => many,
-        (Shape::One, true, true) => format!("{}{q}", c.of(&format!("{src}.unwrap_or_default()"))),
-        (Shape::One, true, false) => format!("{}{q}", c.of(src)),
-        (Shape::One, false, opt) => {
-            let some = if opt {
-                src.to_owned()
-            } else {
-                format!("Some({src}).filter(|x| {})", is_set(&p.kind))
-            };
-            format!(
-                "{some}{}{}",
-                c.map(),
-                if fallible { ".transpose()?" } else { "" }
-            )
-        }
     })
 }

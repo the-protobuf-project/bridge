@@ -31,7 +31,7 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | `generate.sh` | Every step, from the document to the code |
 | `bridge.yaml` | The six writes that are switched on, two field names, five ids, and how the API pages |
 | `skip-go.txt`, `skip-rs.txt` | The operations an SDK generator cannot read, and why |
-| `cases/` | 49 cases: the exact HTTP request and the gRPC reply or code |
+| `cases/` | 53 cases: the exact HTTP request and the gRPC reply or code |
 | `go/casegen/` | Writes the cases that compare Go with Rust, into `cases-all/` (not kept) |
 | `differences.txt` | The known differences between Go and Rust: none now |
 | `go/`, `rust/` | The module and the crate that hold the generated code, and each language's test |
@@ -41,13 +41,13 @@ and the Rust SDK 38 MB. For the same reason CI does not run it.
 | | Go | Rust |
 | --- | --- | --- |
 | Methods | 1,307 | 1,307 |
-| Generated | 1,080 | 1,060 |
-| Reported, answer UNIMPLEMENTED | 227 | 247 |
+| Generated | 1,081 | 1,061 |
+| Reported, answer UNIMPLEMENTED | 226 | 246 |
 | Operations the SDK generator cannot read | 3 | 42 |
-| Bridge files, none over 200 lines | 626 | 1,118 |
-| Cases that pass | 49 of 49 | 49 of 49 |
-| Generated cases, Go and Rust the same | 2,022 | 2,022 |
-| Read methods those cover | 537 | 537 |
+| Bridge files, none over 200 lines | 680 | 1,171 |
+| Cases that pass | 53 of 53 | 53 of 53 |
+| Generated cases, Go and Rust the same | 2,024 | 2,024 |
+| Read methods those cover | 540 | 540 |
 
 `bridge.report.md`, written beside the code, has the reason for every method
 that is not generated. The main ones, counted in the Go report:
@@ -89,8 +89,8 @@ where a date not in the calendar is INVALID_ARGUMENT before any call.
 
 ## Go against Rust, on every read method
 
-`just github` ends with a differential test. `go/casegen` writes up to four cases for each of the 537 read methods both languages
-generate (2,022 cases): every field and property set, only the required
+`just github` ends with a differential test. `go/casegen` writes up to four cases for each of the 540 read methods both languages
+generate (2,024 cases): every field and property set, only the required
 ones, nulls wherever the schema allows, and an answer that is not JSON. Go
 runs them and records the request and the reply; Rust must match. A
 difference not listed in `differences.txt` fails the run.
@@ -103,8 +103,9 @@ It found three, all in Go, all fixed, and the list is empty:
 - A resource's id that is only read is a pointer in the Go SDK, and its
   address went into the name; the id does now.
 
-Two read methods are left out: their answer is not JSON. Still open: both
-languages cut a number too large for an int32 field without an error.
+Two read methods are left out: their answer is not JSON. A number too large
+for an int32 field was cut by both; it is INTERNAL now, and three cases check
+an email address, a date and such a number.
 
 ## What the SDK generators need
 

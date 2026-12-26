@@ -5,6 +5,7 @@
 //! qualifies, and the imports it needs.
 
 use crate::gotype::GoTypes;
+use crate::lossy::Lossy;
 use std::collections::BTreeSet;
 
 type Res<T> = Result<T, String>;
@@ -18,12 +19,15 @@ pub struct Target<'a> {
     pub helpers: &'a str,
     /// The Go module of protoc-gen-service's output, or "" for none.
     pub service: &'a str,
+    /// The messages whose converter from the SDK can fail.
+    pub lossy: &'a Lossy,
 }
 
 /// The Go file being written: its proto file, and what it imports so far.
 pub struct Scope<'a> {
     pub types: &'a GoTypes,
     pub file: &'a str,
+    pub lossy: &'a Lossy,
     sdk: &'a str,
     helpers: &'a str,
     /// Import path and alias ("" for none).
@@ -35,6 +39,7 @@ impl<'a> Scope<'a> {
         Scope {
             types: t.types,
             file,
+            lossy: t.lossy,
             sdk: t.sdk,
             helpers: t.helpers,
             imports: BTreeSet::new(),

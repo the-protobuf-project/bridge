@@ -19,6 +19,7 @@ import (
 
 // GetLimit calls getLimit (GET /limit) of the source API.
 func (b *ShopServiceBridge) GetLimit(ctx context.Context, req *shoppb.GetLimitRequest) (*shoppb.GetLimitResponse, error) {
+	lost := new(bool)
 	r, err := b.sdk.GetLimitWithResponse(ctx)
 	if err != nil {
 		return nil, bridgex.CallError("getLimit", err)
@@ -32,7 +33,10 @@ func (b *ShopServiceBridge) GetLimit(ctx context.Context, req *shoppb.GetLimitRe
 		return out, nil
 	}
 	if in.MaxDays != nil {
-		out.MaxDays = int32(*in.MaxDays)
+		out.MaxDays = bridgex.Fit[int32](*in.MaxDays, lost)
+	}
+	if *lost {
+		return nil, bridgex.Unread("getLimit")
 	}
 	return out, nil
 }
@@ -135,6 +139,7 @@ func (b *ShopServiceBridge) ListStats(ctx context.Context, req *shoppb.ListStats
 
 // GetErrors calls getErrors (GET /errors) of the source API.
 func (b *ShopServiceBridge) GetErrors(ctx context.Context, req *shoppb.GetErrorsRequest) (*shoppb.GetErrorsResponse, error) {
+	lost := new(bool)
 	r, err := b.sdk.GetErrorsWithResponse(ctx)
 	if err != nil {
 		return nil, bridgex.CallError("getErrors", err)
@@ -145,9 +150,12 @@ func (b *ShopServiceBridge) GetErrors(ctx context.Context, req *shoppb.GetErrors
 	out := &shoppb.GetErrorsResponse{}
 	for _, in := range bridgex.Deref(r.JSON200).Errors {
 		o := &shoppb.Error{}
-		o.Line = int32(in.Line)
+		o.Line = bridgex.Fit[int32](in.Line, lost)
 		o.Message = in.Message
 		out.Errors = append(out.Errors, o)
+	}
+	if *lost {
+		return nil, bridgex.Unread("getErrors")
 	}
 	return out, nil
 }

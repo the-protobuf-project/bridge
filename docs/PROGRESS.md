@@ -13,14 +13,14 @@ is private and the module is not on the Bazel Central Registry.
   in `examples/petstore/go/service_test.go`.
 - The hook into protoc-gen-service for Rust: with `rust_service=<module>`, each
   bridge has `handlers()`. It is tested in `examples/petstore/rust-service`
-  (`tests/service.rs`) with the same 31 cases. CI leaves that crate out, since
+  (`tests/service.rs`) with the same 58 cases. CI leaves that crate out, since
   it needs runtime-rs, a private repository; `just check` runs it.
 - Rust output (`lang=rust`): the same converters, adapters and enum tables
   over progenitor's SDK and prost's and tonic's types; one module,
   `bridge.rs`, that mounts the rest; one shared `bridgex.rs`.
 - Petstore in Rust (`examples/petstore/rust`): the SDK from cargo-progenitor
   0.14.0, protoc-gen-prost and protoc-gen-tonic 0.5.0 through kiln, and a
-  test that runs the same 31 cases through tonic against a local mock.
+  test that runs the same 58 cases through tonic against a local mock.
 - Bazel: the module `tpp_bridge`. `//protoc-gen-bridge` is the plugin, built
   from the crates of Cargo.lock; its test runs the unit tests and the golden
   cases with the kiln 0.3.0 release binary, pinned by sha256. `e2e/` is a
@@ -30,10 +30,14 @@ is private and the module is not on the Bazel Central Registry.
 - Petstore example (`examples/petstore`): the SDK from oapi-codegen v2.9.0,
   the protos from adopt, the bridge, and a test that runs the generated
   server against a local mock of the source API.
-- 31 shared cases (`examples/petstore/cases`): the exact HTTP request and
+- 58 shared cases (`examples/petstore/cases`): the exact HTTP request and
   the gRPC reply or code. They cover 400, 401, 403, 404, 409, 422, 429, 500,
   503, 504, a timeout, an empty page, null against missing, an unknown enum
-  value, large integers, a date-time, and writes on and off.
+  value, large integers, a date-time, writes on and off, and the next item.
+- A number that does not fit its field is an error and is not cut; a uuid,
+  an email address, base64 bytes and a date convert both ways in a property.
+  A bad value is INTERNAL from the source's answer and INVALID_ARGUMENT from
+  a request, before any call (`numbers.json`, `formats.json`; DESIGN.md, Values).
 - Checks that pass: `cargo fmt --check`, `cargo clippy -D warnings`,
   `cargo test`, `kiln plugin test` (five golden cases: petstore, petstore-rust,
   petstore-rust-service, replies, replies-rust), `gofmt -l`,
@@ -46,10 +50,10 @@ is private and the module is not on the Bazel Central Registry.
 - The whole document, 1,307 operations: adopt writes 46 packages and 641
   proto files; both SDKs, the protos' code and the bridge compile; `go vet`,
   `gofmt`, `cargo fmt --check` and `cargo clippy -D warnings` pass; a second
-  run is byte-identical. Generated: 1,080 methods in Go, 1,060 in Rust. The other
-  227 and 247 are in the report and answer UNIMPLEMENTED. Bridge files: 626 in
-  Go, 1,118 in Rust, none over 200 lines.
-- 49 shared cases pass in both languages, against a local mock: 17 reads, 10
+  run is byte-identical. Generated: 1,081 methods in Go, 1,061 in Rust. The other
+  226 and 246 are in the report and answer UNIMPLEMENTED. Bridge files: 680 in
+  Go, 1,171 in Rust, none over 200 lines.
+- 53 shared cases pass in both languages, against a local mock: 18 reads, 13
   errors, 8 writes and 14 replies (`examples/github/cases`).
 - `bridge.yaml` switches on six writes, names the id or the field of a few
   messages, and sets paging.
@@ -57,10 +61,9 @@ is private and the module is not on the Bazel Central Registry.
   `*`) and a reply that is the whole reply message are generated, from the
   method itself and with no converter. They took 522 methods to 900 in Go.
 - Paging by page number, set once under `paging` in bridge.yaml: page_size
-  goes out as `per_page`, a page token is the page's number, and
-  next_page_token comes from the Link header. 159 of GitHub's list methods
-  page this way. A method that cannot fill next_page_token says so in the
-  report.
+  goes out as `per_page`, a page token is the page's number, next_page_token
+  comes from the Link header. 159 of GitHub's list methods page this way. A
+  method that cannot fill next_page_token says so in the report.
 - Go writes the query's parameters in the order progenitor does (by its own
   name for each), so the two languages send the same request.
 - A date-time as a parameter (20 more methods).
@@ -73,7 +76,6 @@ is private and the module is not on the Bazel Central Registry.
   a value that may be null; a Rust service with many methods, written as
   parts (one macro a file, the last writes tonic's impl); a long list of
   Rust files, split over index files.
-- Not kept in git and not in CI: the document and the SDKs are too large.
 - Three more shapes of reply: one property of the reply named as its body;
   an object or a list of objects written in place, which the method reads
   field by field; a resource sent whole where the field holds its name,
@@ -98,11 +100,9 @@ is private and the module is not on the Bazel Central Registry.
 
 ### Go against Rust, on every read method
 
-`just github` ends by running 2,022 generated cases over 537 read methods
+`just github` ends by running 2,024 generated cases over 540 read methods
 in Go and requiring the same request and reply from Rust. It found three
 differences, all in Go and all fixed; `examples/github/README.md` has them.
-Still open: both languages cut a number too large for an int32 field
-without an error.
 
 ## Where Rust differs from Go
 
@@ -129,6 +129,10 @@ without an error.
   (`bridgex.Times`), and a case checks it.
 - An enum value with no word in the source API answers INVALID_ARGUMENT in
   both, before any call. A case in each example checks it.
+- Open, in a reply only: an email address not in the plain form, such as
+  `Ann <ann@example.com>` (the Go SDK keeps the address alone, Rust answers
+  INTERNAL), and a date not written with two digits, `2021-3-4` (chrono
+  reads it, Go answers INTERNAL). The SDKs hide the text; no case has them.
 - The plugin does not run rustfmt, so the build does, over the bridge's
   files. The golden files are as the plugin wrote them.
 - The hook into protoc-gen-service is `handlers()` in Rust and `Handlers()`
@@ -141,13 +145,13 @@ without an error.
 - Bodies that are not one JSON object: a list, a form, raw bytes. Such a
   method is reported and answers UNIMPLEMENTED (Petstore: UploadFile,
   AddUsersListInput: adopt wrote `repeated string` for a list of objects).
-- String formats with a type of their own in the SDK: uuid, email, byte, and
-  a date outside a parameter. Such a field is reported and not converted.
+- The binary format; a uuid, an email address, bytes or a list of dates as a
+  parameter; an id that is a uuid. Each is reported and not converted. A
+  double sent to a float32 of the SDK is cut, not checked.
 - oneOf, allOf, and oneOf query parameters.
 - Nested resource names (`a/{a}/b/{b}`): adopt does not record where a
   parent comes from.
 - Objects written in place as properties of a whole reply or of a body.
-- Dates outside parameters.
 - OpenAPI 3.1 documents (`type` as a list).
 - Bazel: a rule that runs the plugin on a proto_library (`bridge_gen` takes
   .proto files and a kiln).
@@ -158,11 +162,10 @@ without an error.
   the WALLE_BOT variables on it. The public path of the release workflow has
   not run. The registry's presubmit lists Bazel 9 only; 8 is not tried.
 - `v0.1.0` was released by hand: bazel-contrib's workflow cannot read a
-  private repository. `release.yaml` now has a job for a private
-  repository (the same tests and archive, no provenance, no BCR), and it
-  made `v0.1.1`.
-- The GitHub example in CI: it needs adopt, which is a private repository,
-  and both SDKs, which are over a million lines.
+  private repository. `release.yaml` now has a job for one (the same tests
+  and archive, no provenance, no BCR), and it made `v0.1.1`.
+- The GitHub example in git and in CI: it needs adopt, a private repository,
+  and the document and both SDKs are too large (over a million lines).
 - Release binaries have not run. `.github/workflows/binaries.yaml` and
   `scripts/package-binary.sh` attach `protoc-gen-bridge-<version>-<os>-<arch>.tar.gz`
   and its `.sha256` (linux and macos, x86_64 and aarch64) to each release.
@@ -170,10 +173,8 @@ without an error.
   is the first run; `v0.1.0` and `v0.1.1` have no binaries.
 - Paging other than by page number (a cursor, an offset): page_size and
   page_token are not sent, and the report says so for each method.
-- protoc-gen-service's application shell (Go needs `store=true` today),
-  and the cache, database, events, MCP and Code Mode layers over it.
-  GraphQL sources.
-
+- protoc-gen-service's application shell (Go needs `store=true` today), the
+  cache, database, events, MCP and Code Mode layers over it; GraphQL sources.
 - The GitHub example is built with adopt at 915b562 (when it was onramp).
   adopt's main has a service for each resource. Each method keeps its name
   there. Its Go packages import each other in a circle (adopt issue 22),

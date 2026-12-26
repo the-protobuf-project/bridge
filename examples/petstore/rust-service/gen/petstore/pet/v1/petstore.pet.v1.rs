@@ -126,8 +126,29 @@ pub struct Pet {
     /// The tags of the pet.
     #[prost(message, repeated, tag="5")]
     pub tags: ::prost::alloc::vec::Vec<Tag>,
+    /// How many times the pet came to the store.
+    #[prost(int32, tag="6")]
+    pub visits: i32,
+    /// The weight of the pet in grams.
+    #[prost(int64, tag="7")]
+    pub weight: i64,
+    /// The id of the microchip of the pet.
+    #[prost(string, tag="8")]
+    pub chip: ::prost::alloc::string::String,
+    /// The owner email of the pet.
+    #[prost(string, tag="9")]
+    pub owner_email: ::prost::alloc::string::String,
+    /// A small picture of the pet.
+    #[prost(bytes="vec", tag="10")]
+    pub photo: ::prost::alloc::vec::Vec<u8>,
+    /// The birth date of the pet.
+    #[prost(message, optional, tag="11")]
+    pub birth_date: ::core::option::Option<super::super::super::google::r#type::Date>,
+    /// The checkups of the pet.
+    #[prost(message, repeated, tag="12")]
+    pub checkups: ::prost::alloc::vec::Vec<super::super::super::google::r#type::Date>,
     /// pet status in the store
-    #[prost(enumeration="PetState", tag="6")]
+    #[prost(enumeration="PetState", tag="13")]
     pub state: i32,
 }
 /// Request message for PetService.ModifyPet.

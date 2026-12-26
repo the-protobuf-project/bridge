@@ -62,9 +62,12 @@ pub fn from(scope: &mut Scope, p: &Pair, out: &str, src: &str) -> Result<Field, 
         null: String::new(),
     };
     // A proto field that tells unset from zero is a pointer in Go, unless
-    // it is a message, which is one already.
-    let pointer =
-        p.presence && !matches!(p.kind, Kind::Message { .. } | Kind::Timestamp | Kind::Date);
+    // it is a message or bytes, which are one already.
+    let held = matches!(
+        p.kind,
+        Kind::Message { .. } | Kind::Timestamp | Kind::Date | Kind::Bytes
+    );
+    let pointer = p.presence && !held;
     match (p.shape, p.required && !p.guarded) {
         (Shape::One, true) => f.expr = scope.from(&p.kind, src, None)?,
         (Shape::One, false) => {

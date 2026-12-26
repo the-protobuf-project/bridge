@@ -38,7 +38,7 @@ pub fn files(
     for (i, group) in groups.iter().enumerate() {
         let name = match (job, many) {
             ("service", _) => format!("{base}.bridge.go"),
-            ("helpers", _) => "bridge.helpers.go".to_owned(),
+            ("helpers" | "values" | "dates", _) => format!("bridge.{job}.go"),
             ("register", _) => "bridge.register.go".to_owned(),
             (_, false) => format!("{base}.bridge.{job}.go"),
             (_, true) => format!("{base}.bridge.{job}{}.go", i + 1),

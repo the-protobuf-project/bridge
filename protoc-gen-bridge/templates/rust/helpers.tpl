@@ -3,6 +3,11 @@
 //! What every generated bridge of this module shares.
 
 use tonic::{Code, Status};
+{% for (path, name) in parts %}
+#[path = "{{ path }}"]
+mod {{ name }};
+pub use {{ name }}::*;
+{%- endfor %}
 
 /// A date-time of the source API as a Timestamp.
 pub fn timestamp(t: chrono::DateTime<chrono::Utc>) -> prost_types::Timestamp {
@@ -15,16 +20,6 @@ pub fn datetime(t: prost_types::Timestamp) -> Result<chrono::DateTime<chrono::Ut
         .ok_or_else(|| Status::invalid_argument("a timestamp is out of range"))
 }
 
-/// A word of the source API as the SDK's type for it. The empty word is
-/// what a value with no word converts to.
-pub fn parse<T: std::str::FromStr>(s: &str) -> Result<T, Status> {
-    let bad = || Status::invalid_argument("an enum value has no word in the source API");
-    if s.is_empty() {
-        return Err(bad());
-    }
-    s.parse().map_err(|_| bad())
-}
-
 /// The number of a word the source API may leave out, by the enum's
 /// converter from; 0, UNSPECIFIED, when it is absent.
 pub fn word<T: ToString>(x: Option<T>, from: fn(&str) -> i32) -> i32 {
@@ -34,12 +29,6 @@ pub fn word<T: ToString>(x: Option<T>, from: fn(&str) -> i32) -> i32 {
 /// A resource name from its id: "pets/10" from 10.
 pub fn name(prefix: &str, id: impl std::fmt::Display) -> String {
     format!("{prefix}{id}")
-}
-
-/// The page's number in a page token, which is the number alone.
-pub fn page<T: std::str::FromStr>(token: &str) -> Result<T, Status> {
-    let bad = || format!("the page token {token:?} is not one that this method gave");
-    token.parse().map_err(|_| Status::invalid_argument(bad()))
 }
 
 /// The token of the next page: the value of param in the link that a Link
@@ -57,28 +46,6 @@ pub fn next_page(link: &str, param: &str) -> String {
     String::new()
 }
 
-/// The number at the end of a resource name: 10 of "pets/10".
-pub fn id<T: std::str::FromStr>(prefix: &str, name: &str) -> Result<T, Status> {
-    name.strip_prefix(prefix)
-        .and_then(|id| id.parse().ok())
-        .ok_or_else(|| Status::invalid_argument(format!("{name:?} is not a name that starts with {prefix}")))
-}
-
-/// A date of the protos as the SDK's type for a date. A date with no year,
-/// month or day, or one that is not in the calendar, is refused.
-pub fn day(year: i32, month: i32, day: i32) -> Result<chrono::NaiveDate, Status> {
-    let bad = || Status::invalid_argument(format!("{year:04}-{month:02}-{day:02} is not a date"));
-    let (m, d) = (u32::try_from(month).map_err(|_| bad())?, u32::try_from(day).map_err(|_| bad())?);
-    chrono::NaiveDate::from_ymd_opt(year, m, d)
-        .filter(|_| (1..=9999).contains(&year))
-        .ok_or_else(bad)
-}
-
-/// The id at the end of a resource name, as text.
-pub fn id_text(prefix: &str, name: &str) -> String {
-    name.strip_prefix(prefix).unwrap_or(name).to_owned()
-}
-
 /// The status for a call to the source API that failed. It names the
 /// operation and the HTTP status and never the body, which may hold what
 /// should not reach a log. A 401 means the bridge's own credential was
@@ -92,7 +59,7 @@ pub fn error<E>(op: &str, post: bool, e: {{ sdk }}::Error<E>) -> Status {
         _ => {}
     }
     let Some(http) = e.status().map(|s| s.as_u16()) else {
-        return Status::internal(format!("the source API's answer to {op} could not be read"));
+        return unread(op);
     };
     let code = match http {
         400 | 422 => Code::InvalidArgument,
@@ -109,4 +76,12 @@ pub fn error<E>(op: &str, post: bool, e: {{ sdk }}::Error<E>) -> Status {
         _ => Code::Unknown,
     };
     Status::new(code, format!("the source API answered {http} to {op}"))
+}
+
+/// The status for an answer of the source API that could not be read, or that
+/// holds a value its field of the reply cannot: a number too large, or text
+/// that is not what its format says. It names the operation and never the
+/// value.
+pub fn unread(op: &str) -> Status {
+    Status::internal(format!("the source API's answer to {op} could not be read"))
 }

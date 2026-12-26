@@ -41,6 +41,8 @@ struct MethodT<'a> {
     checked: Vec<(String, String)>,
     /// A reply field whose message the method reads itself.
     inline: Option<Inline>,
+    /// Whether the reply may hold a value that its field cannot.
+    lossy: bool,
 }
 
 /// One method. None for a method with no call, which the embedded
@@ -69,6 +71,7 @@ pub fn method(s: &Service, op: &Op, target: &Target) -> Res<Option<Piece>> {
         declare: false,
         checked: Vec::new(),
         inline: None,
+        lossy: target.lossy.op(op),
     };
     if !op.enabled {
         scope.import("google.golang.org/grpc/codes", "");

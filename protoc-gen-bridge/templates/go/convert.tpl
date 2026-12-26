@@ -1,7 +1,7 @@
 {%- import "go/fields.tpl" as fields -%}
 {%- if let Some(list) = from %}
-// {{ name }}FromSDK converts the source API's {{ schema }} to the message {{ name }}.
-func {{ name }}FromSDK(in *{{ sdk }}) *{{ ty }} {
+// {{ name }}FromSDK converts the source API's {{ schema }} to the message {{ name }}.{{ note }}
+func {{ name }}FromSDK(in *{{ sdk }}{{ lost }}) *{{ ty }} {
 	if in == nil {
 		return nil
 	}

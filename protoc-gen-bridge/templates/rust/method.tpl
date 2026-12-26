@@ -15,9 +15,9 @@ pub async fn {{ func }}(client: &{{ sdk }}::Client, {{ req }}: {{ input }}) -> R
 {%- else %}
     r.map_err(|e| bridgex::error("{{ op.id }}", {{ post }}, e))?;
 {%- endif %}
-    Ok({{ output }} {
+    {{ wrap.0 }}{{ output }} {
 {%- for (field, expr) in out %}
         {{ field }}: {{ expr }},
 {%- endfor %}
-    })
+    }{{ wrap.1 }}
 }

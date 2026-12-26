@@ -14,10 +14,12 @@ import (
 	"example.com/petstore/gen/bridgex"
 	"example.com/petstore/gen/pet/v1"
 	"example.com/petstore/sdk"
+	"github.com/oapi-codegen/runtime/types"
 )
 
-// PetFromSDK converts the source API's Pet to the message Pet.
-func PetFromSDK(in *sdk.Pet) *petpb.Pet {
+// PetFromSDK converts the source API's Pet to the message Pet. A value
+// that its field cannot hold sets *lost.
+func PetFromSDK(in *sdk.Pet, lost *bool) *petpb.Pet {
 	if in == nil {
 		return nil
 	}
@@ -34,6 +36,27 @@ func PetFromSDK(in *sdk.Pet) *petpb.Pet {
 	}
 	for _, v := range bridgex.Deref(in.Tags) {
 		out.Tags = append(out.Tags, TagFromSDK(&v))
+	}
+	if in.Visits != nil {
+		out.Visits = bridgex.Fit[int32](*in.Visits, lost)
+	}
+	if in.Weight != nil {
+		out.Weight = int64(*in.Weight)
+	}
+	if in.Chip != nil {
+		out.Chip = in.Chip.String()
+	}
+	if in.OwnerEmail != nil {
+		out.OwnerEmail = bridgex.Mail(*in.OwnerEmail, lost)
+	}
+	if in.Photo != nil {
+		out.Photo = *in.Photo
+	}
+	if in.BirthDate != nil {
+		out.BirthDate = bridgex.Date(*in.BirthDate, lost)
+	}
+	for _, v := range bridgex.Deref(in.Checkups) {
+		out.Checkups = append(out.Checkups, bridgex.Date(v, lost))
 	}
 	if in.Status != nil {
 		out.State = PetStateFromSDK(string(*in.Status))
@@ -75,6 +98,53 @@ func PetToSDK(in *petpb.Pet) (out sdk.Pet, err error) {
 			list = append(list, v)
 		}
 		out.Tags = &list
+	}
+	if in.GetVisits() != 0 {
+		v := int(in.GetVisits())
+		out.Visits = &v
+	}
+	if in.GetWeight() != 0 {
+		v, err := bridgex.Narrow[uint32](in.GetWeight())
+		if err != nil {
+			return out, err
+		}
+		out.Weight = &v
+	}
+	if in.GetChip() != "" {
+		v, err := bridgex.UUID[types.UUID](in.GetChip())
+		if err != nil {
+			return out, err
+		}
+		out.Chip = &v
+	}
+	if in.GetOwnerEmail() != "" {
+		v, err := bridgex.Email[types.Email](in.GetOwnerEmail())
+		if err != nil {
+			return out, err
+		}
+		out.OwnerEmail = &v
+	}
+	if len(in.GetPhoto()) > 0 {
+		v := in.GetPhoto()
+		out.Photo = &v
+	}
+	if in.BirthDate != nil {
+		v, err := bridgex.Day[types.Date](in.GetBirthDate().GetYear(), in.GetBirthDate().GetMonth(), in.GetBirthDate().GetDay())
+		if err != nil {
+			return out, err
+		}
+		out.BirthDate = &v
+	}
+	if len(in.GetCheckups()) > 0 {
+		list := make([]types.Date, 0, len(in.GetCheckups()))
+		for _, x := range in.GetCheckups() {
+			v, err := bridgex.Day[types.Date](x.GetYear(), x.GetMonth(), x.GetDay())
+			if err != nil {
+				return out, err
+			}
+			list = append(list, v)
+		}
+		out.Checkups = &list
 	}
 	if in.GetState() != 0 {
 		v, err := bridgex.Word[sdk.PetStatus](PetStateToSDK(in.GetState()))

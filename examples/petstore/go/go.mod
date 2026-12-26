@@ -7,6 +7,7 @@ tool github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen
 require (
 	github.com/oapi-codegen/runtime v1.10.0
 	github.com/the-protobuf-project/runtime-go/grpc v0.1.1
+	google.golang.org/genproto v0.0.0-20261214173527-5f09e1c32006
 	google.golang.org/genproto/googleapis/api v0.0.0-20261221170044-6871568f69e5
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12

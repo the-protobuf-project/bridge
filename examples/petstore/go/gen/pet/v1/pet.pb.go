@@ -11,6 +11,7 @@ package petpb
 
 import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
+	date "google.golang.org/genproto/googleapis/type/date"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -39,8 +40,22 @@ type Pet struct {
 	PhotoUris []string `protobuf:"bytes,4,rep,name=photo_uris,json=photoUrls,proto3" json:"photo_uris,omitempty"`
 	// The tags of the pet.
 	Tags []*Tag `protobuf:"bytes,5,rep,name=tags,proto3" json:"tags,omitempty"`
+	// How many times the pet came to the store.
+	Visits int32 `protobuf:"varint,6,opt,name=visits,proto3" json:"visits,omitempty"`
+	// The weight of the pet in grams.
+	Weight int64 `protobuf:"varint,7,opt,name=weight,proto3" json:"weight,omitempty"`
+	// The id of the microchip of the pet.
+	Chip string `protobuf:"bytes,8,opt,name=chip,proto3" json:"chip,omitempty"`
+	// The owner email of the pet.
+	OwnerEmail string `protobuf:"bytes,9,opt,name=owner_email,json=ownerEmail,proto3" json:"owner_email,omitempty"`
+	// A small picture of the pet.
+	Photo []byte `protobuf:"bytes,10,opt,name=photo,proto3" json:"photo,omitempty"`
+	// The birth date of the pet.
+	BirthDate *date.Date `protobuf:"bytes,11,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
+	// The checkups of the pet.
+	Checkups []*date.Date `protobuf:"bytes,12,rep,name=checkups,proto3" json:"checkups,omitempty"`
 	// pet status in the store
-	State         PetState `protobuf:"varint,6,opt,name=state,json=status,proto3,enum=petstore.pet.v1.PetState" json:"state,omitempty"`
+	State         PetState `protobuf:"varint,13,opt,name=state,json=status,proto3,enum=petstore.pet.v1.PetState" json:"state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -110,6 +125,55 @@ func (x *Pet) GetTags() []*Tag {
 	return nil
 }
 
+func (x *Pet) GetVisits() int32 {
+	if x != nil {
+		return x.Visits
+	}
+	return 0
+}
+
+func (x *Pet) GetWeight() int64 {
+	if x != nil {
+		return x.Weight
+	}
+	return 0
+}
+
+func (x *Pet) GetChip() string {
+	if x != nil {
+		return x.Chip
+	}
+	return ""
+}
+
+func (x *Pet) GetOwnerEmail() string {
+	if x != nil {
+		return x.OwnerEmail
+	}
+	return ""
+}
+
+func (x *Pet) GetPhoto() []byte {
+	if x != nil {
+		return x.Photo
+	}
+	return nil
+}
+
+func (x *Pet) GetBirthDate() *date.Date {
+	if x != nil {
+		return x.BirthDate
+	}
+	return nil
+}
+
+func (x *Pet) GetCheckups() []*date.Date {
+	if x != nil {
+		return x.Checkups
+	}
+	return nil
+}
+
 func (x *Pet) GetState() PetState {
 	if x != nil {
 		return x.State
@@ -121,15 +185,25 @@ var File_petstore_pet_v1_pet_proto protoreflect.FileDescriptor
 
 const file_petstore_pet_v1_pet_proto_rawDesc = "" +
 	"\n" +
-	"\x19petstore/pet/v1/pet.proto\x12\x0fpetstore.pet.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bpetstore/pet/v1/enums.proto\x1a\x1bpetstore/pet/v1/types.proto\"\xc8\x02\n" +
+	"\x19petstore/pet/v1/pet.proto\x12\x0fpetstore.pet.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x16google/type/date.proto\x1a\x1bpetstore/pet/v1/enums.proto\x1a\x1bpetstore/pet/v1/types.proto\"\xd6\x04\n" +
 	"\x03Pet\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12'\n" +
 	"\fdisplay_name\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\vdisplayName\x12;\n" +
 	"\bcategory\x18\x03 \x01(\v2\x19.petstore.pet.v1.CategoryB\x04\xe2A\x01\x01R\bcategory\x12#\n" +
 	"\n" +
 	"photo_uris\x18\x04 \x03(\tB\x04\xe2A\x01\x02R\tphotoUrls\x12.\n" +
-	"\x04tags\x18\x05 \x03(\v2\x14.petstore.pet.v1.TagB\x04\xe2A\x01\x01R\x04tags\x126\n" +
-	"\x05state\x18\x06 \x01(\x0e2\x19.petstore.pet.v1.PetStateB\x04\xe2A\x01\x03R\x06status:4\xeaA1\n" +
+	"\x04tags\x18\x05 \x03(\v2\x14.petstore.pet.v1.TagB\x04\xe2A\x01\x01R\x04tags\x12\x1c\n" +
+	"\x06visits\x18\x06 \x01(\x05B\x04\xe2A\x01\x01R\x06visits\x12\x1c\n" +
+	"\x06weight\x18\a \x01(\x03B\x04\xe2A\x01\x01R\x06weight\x12 \n" +
+	"\x04chip\x18\b \x01(\tB\f\xe2A\x01\x01\xe2\x8c\xcf\xd7\b\x02\b\x01R\x04chip\x12%\n" +
+	"\vowner_email\x18\t \x01(\tB\x04\xe2A\x01\x01R\n" +
+	"ownerEmail\x12\x1a\n" +
+	"\x05photo\x18\n" +
+	" \x01(\fB\x04\xe2A\x01\x01R\x05photo\x126\n" +
+	"\n" +
+	"birth_date\x18\v \x01(\v2\x11.google.type.DateB\x04\xe2A\x01\x01R\tbirthDate\x123\n" +
+	"\bcheckups\x18\f \x03(\v2\x11.google.type.DateB\x04\xe2A\x01\x01R\bcheckups\x126\n" +
+	"\x05state\x18\r \x01(\x0e2\x19.petstore.pet.v1.PetStateB\x04\xe2A\x01\x03R\x06status:4\xeaA1\n" +
 	"\x18petstore.example.com/Pet\x12\n" +
 	"pets/{pet}*\x04pets2\x03petBH\n" +
 	"\x13com.petstore.pet.v1B\bPetProtoP\x01Z%example.com/petstore/gen/pet/v1;petpbb\x06proto3"
@@ -148,20 +222,23 @@ func file_petstore_pet_v1_pet_proto_rawDescGZIP() []byte {
 
 var file_petstore_pet_v1_pet_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_petstore_pet_v1_pet_proto_goTypes = []any{
-	(*Pet)(nil),      // 0: petstore.pet.v1.Pet
-	(*Category)(nil), // 1: petstore.pet.v1.Category
-	(*Tag)(nil),      // 2: petstore.pet.v1.Tag
-	(PetState)(0),    // 3: petstore.pet.v1.PetState
+	(*Pet)(nil),       // 0: petstore.pet.v1.Pet
+	(*Category)(nil),  // 1: petstore.pet.v1.Category
+	(*Tag)(nil),       // 2: petstore.pet.v1.Tag
+	(*date.Date)(nil), // 3: google.type.Date
+	(PetState)(0),     // 4: petstore.pet.v1.PetState
 }
 var file_petstore_pet_v1_pet_proto_depIdxs = []int32{
 	1, // 0: petstore.pet.v1.Pet.category:type_name -> petstore.pet.v1.Category
 	2, // 1: petstore.pet.v1.Pet.tags:type_name -> petstore.pet.v1.Tag
-	3, // 2: petstore.pet.v1.Pet.state:type_name -> petstore.pet.v1.PetState
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	3, // 2: petstore.pet.v1.Pet.birth_date:type_name -> google.type.Date
+	3, // 3: petstore.pet.v1.Pet.checkups:type_name -> google.type.Date
+	4, // 4: petstore.pet.v1.Pet.state:type_name -> petstore.pet.v1.PetState
+	5, // [5:5] is the sub-list for method output_type
+	5, // [5:5] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_petstore_pet_v1_pet_proto_init() }

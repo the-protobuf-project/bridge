@@ -5,10 +5,10 @@
 
 use crate::model::{Kind, Op, Pair, Shape};
 use crate::render::Piece;
-use crate::rsexpr::{read, write};
-use crate::rsinline::inline;
+use crate::rsfield::write;
 use crate::rsnames::{pb_path, sdk_field, sdk_scalar, sdk_type};
 use crate::rsrender::Target;
+use crate::rsreply::{Reply, reply};
 use askama::Template;
 use kiln_abi::naming::rust_ident;
 use std::collections::BTreeSet;
@@ -30,6 +30,8 @@ struct MethodT<'a> {
     post: bool,
     reply: bool,
     out: Vec<(String, String)>,
+    /// What goes around the reply message: what makes it a Result.
+    wrap: (String, String),
 }
 
 /// Whether progenitor takes a value of this pair by reference.
@@ -70,7 +72,7 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
                     let ty = sdk_type(&format!("{op} {param}"));
                     format!("{}::types::{ty}::String({src})", target.sdk)
                 }
-                _ => write(types, a, &src, true)?,
+                _ => write(target, a, &src, true)?,
             },
         ));
         args.push(if by_ref(a) { format!("&{name}") } else { name });
@@ -91,7 +93,7 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
         };
         let name = local(&p.source);
         let src = format!("req.{}", rust_ident(&p.field));
-        let value = write(types, p, &src, p.required)?;
+        let value = write(target, p, &src, p.required)?;
         // A list that is converted needs its type, which a reference hides.
         let typed = match p.shape {
             Shape::List if value != src => format!("{name}: Vec<_>"),
@@ -111,7 +113,7 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
     if let Some(b) = &op.body {
         lets.push((
             "body".to_owned(),
-            write(types, b, &format!("req.{}", rust_ident(&b.field)), true)?,
+            write(target, b, &format!("req.{}", rust_ident(&b.field)), true)?,
         ));
         args.push(body_arg(b.nullable));
     }
@@ -132,7 +134,7 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
         let mut body = format!("{}::types::{name} {{\n", target.sdk);
         for p in &s.fields {
             let value = write(
-                types,
+                target,
                 p,
                 &format!("{recv}.{}", rust_ident(&p.field)),
                 p.required,
@@ -145,29 +147,7 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
         lets.push(("body".to_owned(), body + "}"));
         args.push(body_arg(s.nullable));
     }
-    let mut out = Vec::new();
-    for f in &op.out_fields {
-        if f == "next_page_token" && op.next.is_some() {
-            out.push((rust_ident(f), "next".to_owned()));
-            continue;
-        }
-        if let Some(p) = op.whole.iter().find(|p| &p.field == f) {
-            let always = p.required || p.shape != Shape::One;
-            let src = format!("v.{}", sdk_field(&p.source));
-            out.push((rust_ident(f), read(types, p, &src, always)?));
-            continue;
-        }
-        let expr = match op.reply.as_ref().filter(|r| &r.field == f) {
-            Some(r) if op.inline.is_some() => {
-                let c = op.inline.as_ref().ok_or("no inline reply")?;
-                inline(types, target.proto, op, r, c)?
-            }
-            // A reply that may be null is an Option in the SDK.
-            Some(r) => read(types, r, "v", r.shape != Shape::One || !r.nullable)?,
-            None => "Default::default()".to_owned(),
-        };
-        out.push((rust_ident(f), expr));
-    }
+    let Reply { fields: out, wrap } = reply(target, op)?;
     let t = MethodT {
         op,
         func,
@@ -181,6 +161,7 @@ pub fn method(target: &Target, func: String, op: &Op) -> Res<Option<Piece>> {
         post: op.verb == "POST",
         reply: op.reply.is_some() || !op.whole.is_empty(),
         out,
+        wrap,
     };
     Ok(Some((
         t.render().map_err(|e| e.to_string())?,

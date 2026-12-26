@@ -11,6 +11,9 @@ func (b *{{ service }}Bridge) {{ op.name }}(ctx context.Context, req *{{ input }
 {%- if declare %}
 	var err error
 {%- endif %}
+{%- if lossy %}
+	lost := new(bool)
+{%- endif %}
 {%- for (name, expr) in checked %}
 	{{ name }}, err := {{ expr }}
 	if err != nil {
@@ -59,6 +62,11 @@ func (b *{{ service }}Bridge) {{ op.name }}(ctx context.Context, req *{{ input }
 		return out, nil
 	}
 {%- for f in whole %}{% call fields::from(f) %}{% endcall %}{% endfor %}
+{%- endif %}
+{%- if lossy %}
+	if *lost {
+		return nil, bridgex.Unread("{{ op.id }}")
+	}
 {%- endif %}
 {%- if let Some(param) = op.next %}
 	out.NextPageToken = bridgex.NextPage(r.HTTPResponse.Header.Get("Link"), "{{ param }}")

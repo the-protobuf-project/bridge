@@ -17,9 +17,10 @@ pub async fn pet_service_add_pet(client: &petstore_sdk::Client, req: crate::pets
     let body = pet_to_sdk(req.pet.unwrap_or_default())?;
     let r = client.add_pet(&body).await;
     let v = r.map_err(|e| bridgex::error("addPet", true, e))?.into_inner();
-    Ok(crate::petstore::pet::v1::AddPetResponse {
-        pet: Some(pet_from_sdk(v)),
-    })
+    let read = || Ok::<_, bridgex::Unfit>(crate::petstore::pet::v1::AddPetResponse {
+        pet: Some(pet_from_sdk(v)?),
+    });
+    read().map_err(|_| bridgex::unread("addPet"))
 }
 
 /// FindPetsStatus calls findPetsByStatus (GET /pet/findByStatus) of the source API.
@@ -27,10 +28,11 @@ pub async fn pet_service_find_pets_status(client: &petstore_sdk::Client, req: cr
     let status = { let x = req.status; bridgex::parse(find_pets_status_code_to_sdk(x)) }?;
     let r = client.find_pets_by_status(status).await;
     let v = r.map_err(|e| bridgex::error("findPetsByStatus", false, e))?.into_inner();
-    Ok(crate::petstore::pet::v1::FindPetsStatusResponse {
-        pets: v.into_iter().map(pet_from_sdk).collect(),
+    let read = || Ok::<_, bridgex::Unfit>(crate::petstore::pet::v1::FindPetsStatusResponse {
+        pets: v.into_iter().map(pet_from_sdk).collect::<Result<_, bridgex::Unfit>>()?,
         next_page_token: Default::default(),
-    })
+    });
+    read().map_err(|_| bridgex::unread("findPetsByStatus"))
 }
 
 /// FindPetsTags calls findPetsByTags (GET /pet/findByTags) of the source API.
@@ -38,10 +40,11 @@ pub async fn pet_service_find_pets_tags(client: &petstore_sdk::Client, req: crat
     let tags = req.tags;
     let r = client.find_pets_by_tags(&tags).await;
     let v = r.map_err(|e| bridgex::error("findPetsByTags", false, e))?.into_inner();
-    Ok(crate::petstore::pet::v1::FindPetsTagsResponse {
-        pets: v.into_iter().map(pet_from_sdk).collect(),
+    let read = || Ok::<_, bridgex::Unfit>(crate::petstore::pet::v1::FindPetsTagsResponse {
+        pets: v.into_iter().map(pet_from_sdk).collect::<Result<_, bridgex::Unfit>>()?,
         next_page_token: Default::default(),
-    })
+    });
+    read().map_err(|_| bridgex::unread("findPetsByTags"))
 }
 
 /// FindPetId calls getPetById (GET /pet/{pet_id}) of the source API.
@@ -49,7 +52,8 @@ pub async fn pet_service_find_pet_id(client: &petstore_sdk::Client, req: crate::
     let pet_id = req.pet_id;
     let r = client.get_pet_by_id(pet_id).await;
     let v = r.map_err(|e| bridgex::error("getPetById", false, e))?.into_inner();
-    Ok(crate::petstore::pet::v1::FindPetIdResponse {
-        pet: Some(pet_from_sdk(v)),
-    })
+    let read = || Ok::<_, bridgex::Unfit>(crate::petstore::pet::v1::FindPetIdResponse {
+        pet: Some(pet_from_sdk(v)?),
+    });
+    read().map_err(|_| bridgex::unread("getPetById"))
 }

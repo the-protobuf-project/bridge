@@ -11,7 +11,8 @@ use crate::schema::{Additional, Schema};
 use crate::spec::Spec;
 use kiln_abi::irv1;
 
-/// String formats that an SDK gives a type of its own; not converted yet.
+/// String formats that an SDK gives a type of its own. A plain string field
+/// does not pair with one; format has the pairs that the bridge converts.
 pub const SPECIAL: &[&str] = &["date", "date-time", "uuid", "email", "byte", "binary"];
 
 pub struct Pairer<'a> {
@@ -104,6 +105,9 @@ impl Pairer<'_> {
             ("string", "integer" | "string") if plain && field.reference.is_some() => {
                 self.id(field, s)
             }
+            (_, "string") if plain && format(field, s).is_some() => {
+                format(field, s).unwrap_or_default()
+            }
             ("string", "string") if plain && !SPECIAL.contains(&s.format.as_str()) => {
                 scalar(field, s)
             }
@@ -132,6 +136,19 @@ impl Pairer<'_> {
             },
             _ => Kind::Unsupported,
         }
+    }
+}
+
+/// The kind of a field and a string whose format has a type of its own in
+/// the SDK, or None when the two do not pair.
+fn format(field: &irv1::Field, s: &Schema) -> Option<Kind> {
+    let date = field.type_name == "google.type.Date";
+    match (field.type_.as_str(), s.format.as_str()) {
+        ("string", "uuid") => Some(Kind::Uuid),
+        ("string", "email") => Some(Kind::Email),
+        ("bytes", "byte") => Some(Kind::Bytes),
+        ("message", "date") if date => Some(Kind::Date),
+        _ => None,
     }
 }
 

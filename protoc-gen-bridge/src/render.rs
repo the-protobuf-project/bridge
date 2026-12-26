@@ -7,7 +7,7 @@
 use crate::gofield::{self, Field, Layout};
 use crate::gonames::sdk;
 use crate::goscope::{Scope, Target};
-use crate::model::{Converter, Enum, Model, Rename, Service};
+use crate::model::{Converter, Enum, Kind, Model, Rename, Service};
 use crate::pair::short;
 use askama::Template;
 use std::collections::BTreeSet;
@@ -24,6 +24,10 @@ struct ConvertT<'a> {
     ty: String,
     schema: &'a str,
     sdk: String,
+    /// For a converter that can fail: the rest of its comment, and the
+    /// parameter that says so.
+    note: &'static str,
+    lost: &'static str,
     from: Option<Vec<Field>>,
     to: Option<Vec<Field>>,
 }
@@ -48,10 +52,6 @@ struct ServiceT<'a> {
 }
 
 #[derive(Template)]
-#[template(path = "go/helpers.tpl", escape = "none")]
-struct HelpersT {}
-
-#[derive(Template)]
 #[template(path = "go/file.tpl", escape = "none")]
 pub struct FileT<'a> {
     pub header: &'a str,
@@ -67,11 +67,24 @@ pub fn done<T: Template>(t: T, scope: Scope) -> Res<Piece> {
 pub fn converter(c: &Converter, target: &Target) -> Res<Piece> {
     let mut scope = Scope::new(target, &c.file);
     let name = target.types.ident(&c.message)?.1;
+    let lossy = target.lossy.kind(&Kind::Message {
+        name: c.message.clone(),
+        schema: String::new(),
+    });
+    let (note, lost) = match lossy {
+        true => (
+            " A value\n// that its field cannot hold sets *lost.",
+            ", lost *bool",
+        ),
+        false => ("", ""),
+    };
     let mut t = ConvertT {
         name,
         ty: scope.pb(&c.message)?,
         schema: &c.schema,
         sdk: scope.sdk_type(&sdk(&c.schema)),
+        note,
+        lost,
         from: None,
         to: None,
     };
@@ -132,27 +145,6 @@ pub fn service(s: &Service, target: &Target) -> Res<Piece> {
         },
         scope,
     )
-}
-
-pub fn helpers() -> Res<Piece> {
-    let paths = [
-        "context",
-        "errors",
-        "net/http",
-        "net/url",
-        "slices",
-        "sort",
-        "strconv",
-        "strings",
-        "time",
-        "google.golang.org/grpc/codes",
-        "google.golang.org/grpc/status",
-    ];
-    let imports = paths
-        .iter()
-        .map(|p| ((*p).to_owned(), String::new()))
-        .collect();
-    Ok((HelpersT {}.render().map_err(|e| e.to_string())?, imports))
 }
 
 /// Everything the model asks for, as (proto file, job, piece), in a fixed

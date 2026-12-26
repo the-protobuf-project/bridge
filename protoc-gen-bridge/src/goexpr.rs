@@ -5,6 +5,7 @@
 
 use crate::gonames::{pb_scalar, sdk, sdk_enum, sdk_param, sdk_scalar};
 use crate::goscope::Scope;
+use crate::ints::checked;
 use crate::model::{Home, Kind};
 
 type Res<T> = Result<T, String>;
@@ -26,10 +27,7 @@ impl Scope<'_> {
                 self.import("time", "");
                 "time.Time".into()
             }
-            Kind::Date => {
-                self.import("github.com/oapi-codegen/runtime/types", "");
-                "types.Date".into()
-            }
+            Kind::Date | Kind::Uuid | Kind::Email | Kind::Bytes => self.format_type(kind),
             Kind::Either {
                 op,
                 param,
@@ -50,25 +48,34 @@ impl Scope<'_> {
                 self.import("google.golang.org/protobuf/types/known/timestamppb", "");
                 "*timestamppb.Timestamp".into()
             }
+            Kind::Date => format!("*{}", self.pb("google.type.Date")?),
+            Kind::Bytes => "[]byte".into(),
             _ => "string".into(),
         })
     }
 
     /// The proto value of the SDK value x. ptr is a pointer to x, when the
-    /// caller has one.
+    /// caller has one. A value that the proto field cannot hold sets *lost,
+    /// which the caller has in reach.
     pub fn from(&mut self, kind: &Kind, x: &str, ptr: Option<&str>) -> Res<String> {
         Ok(match kind {
             Kind::Scalar {
                 proto,
                 source,
                 format,
-            } if pb_scalar(proto) == sdk_scalar(source, format) => x.to_owned(),
-            Kind::Scalar { proto, .. } => format!("{}({x})", pb_scalar(proto)),
-            Kind::Enum { name, .. } => format!("{}FromSDK(string({x}))", self.conv(name)?),
-            Kind::Message { name, .. } => match ptr {
-                Some(p) => format!("{}FromSDK({p})", self.conv(name)?),
-                None => format!("{}FromSDK(&{x})", self.conv(name)?),
+            } => match (sdk_scalar(source, format), pb_scalar(proto)) {
+                (sdk, pb) if sdk == pb => x.to_owned(),
+                (sdk, pb) if checked(sdk, pb) => format!("{}[{pb}]({x}, lost)", self.helper("Fit")),
+                (_, pb) => format!("{pb}({x})"),
             },
+            Kind::Enum { name, .. } => format!("{}FromSDK(string({x}))", self.conv(name)?),
+            Kind::Message { name, .. } => {
+                let lost = if self.lossy.kind(kind) { ", lost" } else { "" };
+                match ptr {
+                    Some(p) => format!("{}FromSDK({p}{lost})", self.conv(name)?),
+                    None => format!("{}FromSDK(&{x}{lost})", self.conv(name)?),
+                }
+            }
             Kind::Timestamp => {
                 self.import("google.golang.org/protobuf/types/known/timestamppb", "");
                 format!("timestamppb.New({x})")
@@ -84,9 +91,8 @@ impl Scope<'_> {
                 self.import("fmt", "");
                 format!("{prefix:?} + fmt.Sprint({x})")
             }
-            Kind::Either { .. } | Kind::Date => {
-                return Err("a union or a date is never read".into());
-            }
+            Kind::Date | Kind::Uuid | Kind::Email | Kind::Bytes => self.format_from(kind, x, ptr),
+            Kind::Either { .. } => return Err("a union is never read".into()),
             Kind::Unsupported => {
                 return Err("a value that does not pair reached the renderer".into());
             }
@@ -101,10 +107,13 @@ impl Scope<'_> {
                 proto,
                 source,
                 format,
-            } if pb_scalar(proto) == sdk_scalar(source, format) => (x.to_owned(), false),
-            Kind::Scalar { source, format, .. } => {
-                (format!("{}({x})", sdk_scalar(source, format)), false)
-            }
+            } => match (pb_scalar(proto), sdk_scalar(source, format)) {
+                (pb, sdk) if pb == sdk => (x.to_owned(), false),
+                (pb, sdk) if checked(pb, sdk) => {
+                    (format!("{}[{sdk}]({x})", self.helper("Narrow")), true)
+                }
+                (_, sdk) => (format!("{sdk}({x})"), false),
+            },
             Kind::Enum { name, .. } => {
                 let (word, ty) = (self.helper("Word"), self.sdk_kind(kind));
                 (
@@ -114,11 +123,7 @@ impl Scope<'_> {
             }
             Kind::Message { name, .. } => (format!("{}ToSDK({x})", self.conv(name)?), true),
             Kind::Timestamp => (format!("{x}.AsTime()"), false),
-            Kind::Date => {
-                let (day, ty) = (self.helper("Day"), self.sdk_kind(kind));
-                let parts = format!("{x}.GetYear(), {x}.GetMonth(), {x}.GetDay()");
-                (format!("{day}[{ty}]({parts})"), true)
-            }
+            Kind::Date | Kind::Uuid | Kind::Email | Kind::Bytes => self.format_to(kind, x),
             Kind::Id { property, .. } if !property.is_empty() => {
                 return Err("a name made from a whole resource is never written".into());
             }

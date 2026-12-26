@@ -19,8 +19,14 @@ pub enum Kind {
     Message { name: String, schema: String },
     /// google.protobuf.Timestamp and a date-time string.
     Timestamp,
-    /// google.type.Date and a date string, as a parameter.
+    /// google.type.Date and a date string.
     Date,
+    /// A string and a string that is a UUID.
+    Uuid,
+    /// A string and a string that is an email address.
+    Email,
+    /// bytes and a string that holds them in base64.
+    Bytes,
     /// A string sent as the string branch of a parameter that is a union of
     /// an integer and a string: the operation, the parameter, its name in
     /// components or "", and the branch's place in the union.

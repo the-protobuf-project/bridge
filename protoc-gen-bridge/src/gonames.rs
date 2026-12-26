@@ -122,8 +122,15 @@ pub fn sdk_param(op: &str, param: &str, component: &str) -> String {
 /// The Go type of a scalar of the source API, as oapi-codegen writes it.
 pub fn sdk_scalar(kind: &str, format: &str) -> &'static str {
     match (kind, format) {
+        ("integer", "int8") => "int8",
+        ("integer", "int16") => "int16",
         ("integer", "int32") => "int32",
         ("integer", "int64") => "int64",
+        ("integer", "uint8") => "uint8",
+        ("integer", "uint16") => "uint16",
+        ("integer", "uint32") => "uint32",
+        ("integer", "uint64") => "uint64",
+        ("integer", "uint") => "uint",
         ("integer", _) => "int",
         ("number", "double") => "float64",
         ("number", _) => "float32",
@@ -153,6 +160,7 @@ pub fn is_set(kind: &Kind, x: &str) -> String {
         Kind::Scalar { proto, .. } if proto != "string" => format!("{x} != 0"),
         Kind::Enum { .. } => format!("{x} != 0"),
         Kind::Message { .. } | Kind::Timestamp | Kind::Date => format!("{x} != nil"),
+        Kind::Bytes => format!("len({x}) > 0"),
         _ => format!("{x} != \"\""),
     }
 }

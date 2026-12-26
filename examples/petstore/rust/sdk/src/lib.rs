@@ -303,8 +303,24 @@ pub mod types {
     ///    "photoUrls"
     ///  ],
     ///  "properties": {
+    ///    "birthDate": {
+    ///      "type": "string",
+    ///      "format": "date"
+    ///    },
     ///    "category": {
     ///      "$ref": "#/components/schemas/Category"
+    ///    },
+    ///    "checkups": {
+    ///      "type": "array",
+    ///      "items": {
+    ///        "type": "string",
+    ///        "format": "date"
+    ///      }
+    ///    },
+    ///    "chip": {
+    ///      "description": "The id of the microchip of the pet.",
+    ///      "type": "string",
+    ///      "format": "uuid"
     ///    },
     ///    "id": {
     ///      "examples": [
@@ -318,6 +334,15 @@ pub mod types {
     ///        "doggie"
     ///      ],
     ///      "type": "string"
+    ///    },
+    ///    "ownerEmail": {
+    ///      "type": "string",
+    ///      "format": "email"
+    ///    },
+    ///    "photo": {
+    ///      "description": "A small picture of the pet.",
+    ///      "type": "string",
+    ///      "format": "byte"
     ///    },
     ///    "photoUrls": {
     ///      "type": "array",
@@ -334,6 +359,15 @@ pub mod types {
     ///      "items": {
     ///        "$ref": "#/components/schemas/Tag"
     ///      }
+    ///    },
+    ///    "visits": {
+    ///      "description": "How many times the pet came to the store.",
+    ///      "type": "integer"
+    ///    },
+    ///    "weight": {
+    ///      "description": "The weight of the pet in grams.",
+    ///      "type": "integer",
+    ///      "format": "uint32"
     ///    }
     ///  }
     ///}
@@ -341,11 +375,31 @@ pub mod types {
     /// </details>
     #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
     pub struct Pet {
+        #[serde(
+            rename = "birthDate",
+            default,
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub birth_date: ::std::option::Option<::chrono::naive::NaiveDate>,
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub category: ::std::option::Option<Category>,
+        #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub checkups: ::std::vec::Vec<::chrono::naive::NaiveDate>,
+        ///The id of the microchip of the pet.
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub chip: ::std::option::Option<::uuid::Uuid>,
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub id: ::std::option::Option<i64>,
         pub name: ::std::string::String,
+        #[serde(
+            rename = "ownerEmail",
+            default,
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub owner_email: ::std::option::Option<::std::string::String>,
+        ///A small picture of the pet.
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub photo: ::std::option::Option<::std::string::String>,
         #[serde(rename = "photoUrls")]
         pub photo_urls: ::std::vec::Vec<::std::string::String>,
         ///pet status in the store
@@ -353,6 +407,12 @@ pub mod types {
         pub status: ::std::option::Option<::std::string::String>,
         #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub tags: ::std::vec::Vec<Tag>,
+        ///How many times the pet came to the store.
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub visits: ::std::option::Option<i64>,
+        ///The weight of the pet in grams.
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub weight: ::std::option::Option<u32>,
     }
 
     ///`Tag`
