@@ -1,0 +1,194 @@
+[
+  {
+    "name": "a uuid, an email address, bytes and dates are read",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"20"},
+    "http": {"method":"GET","path":"/pet/20"},
+    "respond": {"status":200,"body":{"id":20,"name":"p","photoUrls":[],"visits":2147483647,"weight":4294967295,"chip":"6F9619FF-8B86-D011-B42D-00C04FC964FF","ownerEmail":"ann.lee+pets@example.com","photo":"aGVsbG8=","birthDate":"2020-02-29","checkups":["2021-03-04","2022-12-31"]}},
+    "reply": {"pet":{"name":"pets/20","displayName":"p","visits":2147483647,"weight":"4294967295","chip":"6f9619ff-8b86-d011-b42d-00c04fc964ff","ownerEmail":"ann.lee+pets@example.com","photo":"aGVsbG8=","birthDate":{"year":2020,"month":2,"day":29},"checkups":[{"year":2021,"month":3,"day":4},{"year":2022,"month":12,"day":31}]}}
+  },
+  {
+    "name": "bytes in base64 may have line ends and need not end on a byte",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"21"},
+    "http": {"method":"GET","path":"/pet/21"},
+    "respond": {"status":200,"body":{"id":21,"name":"p","photoUrls":[],"photo":"aGVs\r\nbG9=\n"}},
+    "reply": {"pet":{"name":"pets/21","displayName":"p","photo":"aGVsbG8="}}
+  },
+  {
+    "name": "a uuid in its short form is read in the usual one",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"33"},
+    "http": {"method":"GET","path":"/pet/33"},
+    "respond": {"status":200,"body":{"id":33,"name":"p","photoUrls":[],"chip":"6f9619ff8b86d011b42d00c04fc964ff"}},
+    "reply": {"pet":{"name":"pets/33","displayName":"p","chip":"6f9619ff-8b86-d011-b42d-00c04fc964ff"}}
+  },
+  {
+    "name": "null for a uuid, an email address, bytes, a date and a number is unset",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"34"},
+    "http": {"method":"GET","path":"/pet/34"},
+    "respond": {"status":200,"body":{"id":34,"name":"p","photoUrls":[],"photo":null,"chip":null,"birthDate":null,"ownerEmail":null,"visits":null,"weight":null}},
+    "reply": {"pet":{"name":"pets/34","displayName":"p"}}
+  },
+  {
+    "name": "a uuid, an email address, bytes and dates are written",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","photoUrls":["u"],"visits":3,"weight":"4294967295","chip":"6F9619FF-8B86-D011-B42D-00C04FC964FF","ownerEmail":"ann@example.com","photo":"aGVsbG8h","birthDate":{"year":2020,"month":2,"day":29},"checkups":[{"year":2021,"month":3,"day":4}]}},
+    "http": {"method":"POST","path":"/pet","body":{"name":"rex","photoUrls":["u"],"visits":3,"weight":4294967295,"chip":"6f9619ff-8b86-d011-b42d-00c04fc964ff","ownerEmail":"ann@example.com","photo":"aGVsbG8h","birthDate":"2020-02-29","checkups":["2021-03-04"]}},
+    "respond": {"status":200,"body":{"id":30,"name":"rex","photoUrls":["u"]}},
+    "reply": {"pet":{"name":"pets/30","displayName":"rex","photoUrls":["u"]}}
+  },
+  {
+    "name": "bytes are written in base64 with its padding",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","photo":"/+8="}},
+    "http": {"method":"POST","path":"/pet","body":{"name":"rex","photoUrls":[],"photo":"/+8="}},
+    "respond": {"status":200,"body":{"id":31,"name":"rex","photoUrls":[]}},
+    "reply": {"pet":{"name":"pets/31","displayName":"rex"}}
+  },
+  {
+    "name": "a number too large for its field is not cut",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"22"},
+    "http": {"method":"GET","path":"/pet/22"},
+    "respond": {"status":200,"body":{"id":22,"name":"p","photoUrls":[],"visits":2147483648}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "a number too small for its field is not cut",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"23"},
+    "http": {"method":"GET","path":"/pet/23"},
+    "respond": {"status":200,"body":{"id":23,"name":"p","photoUrls":[],"visits":-2147483649}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "a number too large for the source's own type",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"24"},
+    "http": {"method":"GET","path":"/pet/24"},
+    "respond": {"status":200,"body":{"id":24,"name":"p","photoUrls":[],"weight":4294967296}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "text that is not base64",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"25"},
+    "http": {"method":"GET","path":"/pet/25"},
+    "respond": {"status":200,"body":{"id":25,"name":"p","photoUrls":[],"photo":"aGVsbG8"}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "base64 with padding in the middle",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"26"},
+    "http": {"method":"GET","path":"/pet/26"},
+    "respond": {"status":200,"body":{"id":26,"name":"p","photoUrls":[],"photo":"aG==bG8="}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "text that is not a uuid",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"27"},
+    "http": {"method":"GET","path":"/pet/27"},
+    "respond": {"status":200,"body":{"id":27,"name":"p","photoUrls":[],"chip":"not-a-uuid"}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "text that is not an email address",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"29"},
+    "http": {"method":"GET","path":"/pet/29"},
+    "respond": {"status":200,"body":{"id":29,"name":"p","photoUrls":[],"ownerEmail":"ann"}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "a date that is not in the calendar",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"30"},
+    "http": {"method":"GET","path":"/pet/30"},
+    "respond": {"status":200,"body":{"id":30,"name":"p","photoUrls":[],"birthDate":"2021-02-30"}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "a date with no year",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"31"},
+    "http": {"method":"GET","path":"/pet/31"},
+    "respond": {"status":200,"body":{"id":31,"name":"p","photoUrls":[],"birthDate":"0000-01-01"}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "one date of a list that is not a date",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"32"},
+    "http": {"method":"GET","path":"/pet/32"},
+    "respond": {"status":200,"body":{"id":32,"name":"p","photoUrls":[],"checkups":["2021-03-04","soon"]}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "a year the protos do not hold",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"35"},
+    "http": {"method":"GET","path":"/pet/35"},
+    "respond": {"status":200,"body":{"id":35,"name":"p","photoUrls":[],"birthDate":"+10000-03-04"}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "an empty email address",
+    "method": "/petstore.pet.v1.PetService/FindPetId",
+    "request": {"petId":"36"},
+    "http": {"method":"GET","path":"/pet/36"},
+    "respond": {"status":200,"body":{"id":36,"name":"p","photoUrls":[],"ownerEmail":""}},
+    "code": "INTERNAL"
+  },
+  {
+    "name": "a number below what the source takes is refused before any call",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","weight":"-1"}},
+    "code": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "a number above what the source takes is refused before any call",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","weight":"4294967296"}},
+    "code": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "text that is not a uuid is refused before any call",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","chip":"not-a-uuid"}},
+    "code": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "a uuid in another form is refused before any call",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","chip":"{6f9619ff-8b86-d011-b42d-00c04fc964ff}"}},
+    "code": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "text that is not an email address is refused before any call",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","ownerEmail":"ann"}},
+    "code": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "an email address with a display name is refused before any call",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","ownerEmail":"Ann <ann@example.com>"}},
+    "code": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "a date that is not in the calendar is refused before any call",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","birthDate":{"year":2021,"month":2,"day":30}}},
+    "code": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "one date of a list with no year is refused before any call",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","checkups":[{"year":2021,"month":3,"day":4},{"month":3,"day":4}]}},
+    "code": "INVALID_ARGUMENT"
+  }
+]
