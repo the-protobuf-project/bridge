@@ -13,7 +13,7 @@ Not published to the Bazel Central Registry: there is no release yet.
 
 module(
     name = "tpp_bridge",
-    version = "0.1.1",
+    version = "0.2.0",
 )
 
 bazel_dep(name = "rules_rust", version = "0.75.0")

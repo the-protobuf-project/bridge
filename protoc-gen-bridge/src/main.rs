@@ -58,7 +58,7 @@ use kiln_abi::header;
 use kiln_abi::plugin::Options;
 
 /// The plugin's version, written in the header of each file.
-const VERSION: &str = "v0.1.1";
+const VERSION: &str = "v0.2.0";
 
 /// The editions the plugin supports. The default is proto2 to edition 2024.
 fn options() -> Options {
