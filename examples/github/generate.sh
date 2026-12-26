@@ -27,6 +27,12 @@ module=example.com/github/gen
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+# kiln warns some thousand times about the protos; only its errors are shown.
+said() {
+  grep -A3 '^error' "$tmp/kiln.log" >&2
+  exit 1
+}
+
 # The protos, with the source's routes kept.
 adopt build --in openapi.json --kind openapi --prefix github \
   --http-routes source --go-module "$module" --no-lint --out "$tmp/adopt" > /dev/null
@@ -46,7 +52,7 @@ kiln proto \
   -C go.module="$module" -C go-grpc.module="$module" \
   -C bridge.module="$module" -C bridge.lang=go \
   -C bridge.spec="$tmp/go.json" -C bridge.sdk=example.com/github/sdk \
-  -C bridge.config=bridge.yaml > /dev/null 2>&1
+  -C bridge.config=bridge.yaml > "$tmp/kiln.log" 2>&1 || said
 
 # Rust. The SDK is made from a prepared document; the bridge reads the
 # document as it is, less the operations of skip-rs.txt.
@@ -63,5 +69,5 @@ kiln proto \
   --emit=descriptors=rust/gen/github.binpb \
   -C tonic.no_include=true \
   -C bridge.lang=rust -C bridge.spec="$tmp/rust.json" -C bridge.sdk=github_sdk \
-  -C bridge.config=bridge.yaml > /dev/null 2>&1
+  -C bridge.config=bridge.yaml > "$tmp/kiln.log" 2>&1 || said
 find rust/gen -name 'bridge*.rs' -o -name '*.bridge.*.rs' | sort | xargs rustfmt --edition 2024
