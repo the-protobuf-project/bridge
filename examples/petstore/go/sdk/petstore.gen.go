@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Defines values for OrderStatus.
@@ -122,18 +123,33 @@ type OrderStatus string
 
 // Pet defines model for Pet.
 type Pet struct {
-	Category *Category `json:"category,omitempty"`
+	BirthDate *openapi_types.Date   `json:"birthDate,omitempty"`
+	Category  *Category             `json:"category,omitempty"`
+	Checkups  *[]openapi_types.Date `json:"checkups,omitempty"`
+
+	// Chip The id of the microchip of the pet.
+	Chip *openapi_types.UUID `json:"chip,omitempty"`
 
 	// Id Example: 10
 	Id *int64 `json:"id,omitempty"`
 
 	// Name Example: doggie
-	Name      string   `json:"name"`
+	Name       string               `json:"name"`
+	OwnerEmail *openapi_types.Email `json:"ownerEmail,omitempty"`
+
+	// Photo A small picture of the pet.
+	Photo     *[]byte  `json:"photo,omitempty"`
 	PhotoUrls []string `json:"photoUrls"`
 
 	// Status pet status in the store
 	Status *PetStatus `json:"status,omitempty"`
 	Tags   *[]Tag     `json:"tags,omitempty"`
+
+	// Visits How many times the pet came to the store.
+	Visits *int `json:"visits,omitempty"`
+
+	// Weight The weight of the pet in grams.
+	Weight *uint32 `json:"weight,omitempty"`
 }
 
 // PetStatus pet status in the store
