@@ -174,9 +174,11 @@ without an error.
   and the cache, database, events, MCP and Code Mode layers over it.
   GraphQL sources.
 
-- adopt (onramp until 2026-12-26) at its main does not write protos that
-  link for GitHub's API (adopt issue 20). `just github` passes with a
-  build of 915b562, the last that does.
+- The GitHub example is built with adopt at 915b562 (when it was onramp).
+  adopt's main names one service for each resource, not one for each
+  domain, so `bridge.yaml` and the cases, which name methods by service,
+  do not fit it yet. Its protos did not link either (adopt issue 20,
+  fixed in its pull request 21).
 
 ## To decide
 
