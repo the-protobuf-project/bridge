@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -111,12 +112,16 @@ func UUID[T any, P interface {
 // "@" and a host, each made of parts between single dots. It is the form
 // that every SDK reads alike and sends as it is.
 func address(s string) bool {
-	const atom = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-/=?^_`{|}~"
+	const signs = "!#$%&'*+-/=?^_`{|}~"
+	other := func(r rune) bool {
+		letter := r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9'
+		return !letter && r < 0x80 && !strings.ContainsRune(signs, r)
+	}
 	name, host, found := strings.Cut(s, "@")
 	for _, part := range strings.Split(name+"."+host, ".") {
-		found = found && part != "" && strings.Trim(part, atom) == ""
+		found = found && part != "" && !strings.ContainsFunc(part, other)
 	}
-	return found
+	return found && utf8.ValidString(s)
 }
 
 // Email is text of the request as the SDK's type for an email address. Text

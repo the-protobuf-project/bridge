@@ -43,7 +43,7 @@ pub fn all(types: &GoTypes) -> Res<Vec<(&'static str, Piece)>> {
     let calls = [
         "context", "errors", "net/http", "net/url", "slices", "sort", "strings", "time",
     ];
-    let values = ["encoding", "strconv", "strings", "time"];
+    let values = ["encoding", "strconv", "strings", "time", "unicode/utf8"];
     let mut out = vec![
         ("helpers", piece(HelpersT {}, &calls, &[])?),
         ("values", piece(ValuesT {}, &values, &[])?),
