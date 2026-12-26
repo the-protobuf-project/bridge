@@ -86,7 +86,8 @@ pub fn uuid<T: std::str::FromStr>(s: &str) -> Result<T, Status> {
 /// each made of parts between single dots. It is the form that every SDK
 /// reads alike and sends as it is.
 fn address(s: &str) -> bool {
-    let atom = |b: u8| b.is_ascii_alphanumeric() || b"!#$%&'*+-/=?^_`{|}~".contains(&b);
+    let atom =
+        |b: u8| b.is_ascii_alphanumeric() || !b.is_ascii() || b"!#$%&'*+-/=?^_`{|}~".contains(&b);
     let atoms = |s: &str| {
         s.split('.')
             .all(|part| !part.is_empty() && part.bytes().all(atom))
