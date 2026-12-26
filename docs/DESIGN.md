@@ -75,7 +75,8 @@ beside the protos' own (`petpbsvc`). The bridge's is `petpbbridge`:
 
 ```text
 gen/
-  bridgex/bridge.helpers.go          shared by every bridge of the run
+  bridgex/bridge.helpers.go          shared by every bridge of the run: calls
+  bridgex/bridge.values.go           and values; bridge.dates.go with a date
   bridge.report.md                   what was generated, what was not, why
   pet/v1/
     pet.pb.go ...                    protoc-gen-go, protoc-gen-go-grpc
@@ -89,7 +90,7 @@ gen/
 protoc-gen-service names its directory after the proto package, so its
 `petpbsvc` is at `gen/petstore/pet/v1/petpbsvc`.
 
-`bridgex` holds the status mapping and the id parsing, once, under what
+`bridgex` holds the status mapping and the value checks, once, under what
 the Go packages of the run have in common. It is generated, not a runtime to
 depend on; when runtime-go gains the same package, the plugin can import
 that instead.
@@ -164,14 +165,25 @@ step and knows nothing of them.
 
 ## Values
 
-| Source | Proto | Note |
+| Source | Proto | Note (for a format: the type in the Go SDK, in the Rust SDK) |
 | --- | --- | --- |
 | absent or null | unset | both read as unset |
 | string enum | enum | an unknown value reads as UNSPECIFIED |
 | integer id | `name` such as `pets/10` | a name of the wrong form is INVALID_ARGUMENT, before any call |
 | date-time | Timestamp | |
 | int64 | int64 | every digit kept |
+| integer wider than the field | int32, int64 | one that does not fit is INTERNAL, not cut |
+| integer narrower than the field | int64 | a request's number that does not fit is INVALID_ARGUMENT, before any call |
+| string, format uuid | string | `openapi_types.UUID`, `uuid::Uuid`; written in the form of 36 characters, the only one taken from a request |
+| string, format email | string | `openapi_types.Email`, `String`; the plain form, name@host, both ways; letters need not be ASCII |
+| string, format byte | bytes | `[]byte`, `String`; base64 with padding |
+| string, format date | `google.type.Date` | `openapi_types.Date`, `chrono::NaiveDate`; the years 1 to 9999 |
 | optional scalar | scalar without presence | a zero value is not sent |
+
+A value of the source's answer that its field cannot hold, or that is not
+what its format says, answers INTERNAL with the message of an answer that
+could not be read: it names the operation and not the value. The same value
+in a request answers INVALID_ARGUMENT before any call.
 
 ## Later layers
 

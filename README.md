@@ -129,7 +129,7 @@ never repeats the source's body.
 
 The adapter makes one call and does not retry. An integer id is a name such
 as `pets/10`; a name of the wrong form is INVALID_ARGUMENT before any call.
-31 cases in `examples/petstore/cases` check the exact HTTP request and the
+58 cases in `examples/petstore/cases` check the exact HTTP request and the
 gRPC reply or code, against a local mock. Go and Rust run the same files and
 send the same requests.
 
@@ -185,9 +185,9 @@ runs the GitHub example.
 | Go output, and the hook into protoc-gen-service (`Handlers()`) | Works, tested |
 | Rust output (progenitor SDK, prost and tonic types) | Works, tested |
 | Rust hook into protoc-gen-service (`handlers()`) | Works, tested in `rust-service`, not in CI |
-| Bodies that are not one JSON object; uuid, email and byte formats | Reported, not converted |
-| Dates: `google.type.Date` and date-time as parameters | Works; other places for a date are not converted |
-| GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 1,080 (Go) and 1,060 (Rust) methods generated, the rest reported |
+| Bodies that are not one JSON object; the binary format; uuid, email and byte as parameters | Reported, not converted |
+| uuid, email, byte and date properties; a number that does not fit its field | Works, tested: converted both ways, or an error |
+| GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 1,081 (Go) and 1,061 (Rust) methods generated, the rest reported |
 | oneOf, allOf, nested resource names, OpenAPI 3.1, paging by a cursor | Not supported or not tried |
 | Bazel: the plugin, its tests and the rule `bridge_gen` | Works; ready for the BCR, not published |
 | Release binaries (linux and macos, x86_64 and aarch64) | Set up; not run yet, the next tag is the first |
