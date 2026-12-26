@@ -48,6 +48,14 @@
     "reply": {"pet":{"name":"pets/31","displayName":"rex"}}
   },
   {
+    "name": "an email address with a letter that is not ASCII is read and written",
+    "method": "/petstore.pet.v1.PetService/AddPet",
+    "request": {"pet":{"displayName":"rex","ownerEmail":"ren\u00e9@example.com"}},
+    "http": {"method":"POST","path":"/pet","body":{"name":"rex","photoUrls":[],"ownerEmail":"ren\u00e9@example.com"}},
+    "respond": {"status":200,"body":{"id":32,"name":"rex","photoUrls":[],"ownerEmail":"ren\u00e9@example.com"}},
+    "reply": {"pet":{"name":"pets/32","displayName":"rex","ownerEmail":"ren\u00e9@example.com"}}
+  },
+  {
     "name": "a number too large for its field is not cut",
     "method": "/petstore.pet.v1.PetService/FindPetId",
     "request": {"petId":"22"},
