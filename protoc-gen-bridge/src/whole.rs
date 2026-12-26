@@ -71,12 +71,12 @@ impl Builder<'_, '_> {
         let (mut pairs, mut not, why) =
             self.fields(output, &s, &key, &BTreeSet::new(), Some(&mut *op));
         let mut reply = None;
-        if pairs.is_empty() {
-            match self.page(output, &s, &key, op).transpose()? {
-                Some(p) if op.inline.is_some() => reply = Some(p),
-                Some(p) => pairs.push(p),
-                None => {}
-            }
+        let paired: BTreeSet<String> = pairs.iter().map(|p| p.field.clone()).collect();
+        match self.page(output, &s, &key, op, &paired) {
+            Some(Ok(p)) if op.inline.is_some() => reply = Some(p),
+            Some(Ok(p)) => pairs.push(p),
+            Some(Err(e)) if pairs.is_empty() => return Err(e),
+            _ => {}
         }
         if pairs.is_empty() && reply.is_none() {
             return Err(why.unwrap_or_else(|| {

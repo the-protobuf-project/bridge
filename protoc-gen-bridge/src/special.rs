@@ -20,7 +20,12 @@ impl Builder<'_, '_> {
         if let Some(token) = self.token(field, p) {
             return (token, true);
         }
-        let home = Home::Param(op.to_owned(), p.name.clone());
+        let list = self.pairer.spec.resolve(&p.schema).1.kind == "array";
+        let home = match p.component.as_str() {
+            "" => Home::Param(op.to_owned(), p.name.clone()),
+            _ if !list => Home::Param(op.to_owned(), p.name.clone()),
+            _ => Home::Strings,
+        };
         let pair = self
             .pairer
             .pair(field, &p.name, &p.schema, p.required, home);

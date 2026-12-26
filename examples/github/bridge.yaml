@@ -1,12 +1,12 @@
 # What the protos cannot say about the GitHub example: the writes that are
 # switched on. Every other write answers PERMISSION_DENIED.
 writes:
-  - github.gists.v1.GistsService.GistsDelete
-  - github.gists.v1.GistsService.GistsStar
-  - github.gists.v1.GistsService.GistsFork
-  - github.gists.v1.GistsService.GistsCreateComment
-  - github.gists.v1.GistsService.GistsUpdate
-  - github.repos.v1.ReposService.ReposCreateDispatchEvent
+  - github.gists.v1.GistSimpleService.GistsDelete
+  - github.gists.v1.GistSimpleStarService.GistsStar
+  - github.gists.v1.BaseGistService.GistsFork
+  - github.gists.v1.GistCommentService.GistsCreateComment
+  - github.gists.v1.GistSimpleService.GistsUpdate
+  - github.repos.v1.DispatchService.ReposCreateDispatchEvent
 
 # A source property that is not its field's JSON name: a license's "name"
 # became display_name, because name is the resource name in the AIPs.
@@ -17,10 +17,10 @@ fields:
 # The property with a resource's id, where the bridge cannot tell.
 ids:
   github.licenses.v1.License: key
-  github.users.v1.UsersSimpleUser: id
-  github.users.v1.UsersIssueType: id
-  github.repos.v1.SecondaryFullRepository: id
-  github.apps.v1.Integration: id
+  github.type.v1.UsersSimpleUser: id
+  github.type.v1.UsersIssueType: id
+  github.type.v1.SecondaryFullRepository: id
+  github.type.v1.Integration: id
 
 # The source pages by number: page_size goes out as per_page, a page token is
 # the page's number, and the next one is in the Link header.

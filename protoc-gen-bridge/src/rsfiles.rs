@@ -74,7 +74,7 @@ pub fn files(
     for (file, pieces) in crate::register::rust(m, target)? {
         jobs.entry((file, "register")).or_default().extend(pieces);
     }
-    for c in &m.converters {
+    for c in m.converters.iter().filter(|c| c.from || c.to) {
         jobs.entry((&c.file, "convert"))
             .or_default()
             .push(target.converter(c)?);

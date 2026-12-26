@@ -39,7 +39,7 @@ pub struct Field {
     /// Reading from the SDK: the indent of each line past the first tab, and
     /// in a list whose values may be null, what a null reads as.
     pub pad: &'static str,
-    pub null: &'static str,
+    pub null: String,
 }
 
 /// Reads the SDK expression src (a pointer unless the pair is required)
@@ -59,7 +59,7 @@ pub fn from(scope: &mut Scope, p: &Pair, out: &str, src: &str) -> Result<Field, 
         amp: "",
         fail: "",
         pad: "",
-        null: "",
+        null: String::new(),
     };
     // A proto field that tells unset from zero is a pointer in Go, unless
     // it is a message, which is one already.
@@ -78,8 +78,14 @@ pub fn from(scope: &mut Scope, p: &Pair, out: &str, src: &str) -> Result<Field, 
                 Layout::Map
             };
             f.expr = scope.from(&p.kind, "v", None)?;
-            if p.holes {
-                f.null = "\"\"";
+            match &p.kind {
+                // The SDK holds each message that may be null by a pointer.
+                Kind::Message { name, .. } if p.holes => {
+                    f.expr = scope.from(&p.kind, "*v", Some("v"))?;
+                    f.null = format!("&{}{{}}", scope.pb(name)?);
+                }
+                _ if p.holes => f.null = "\"\"".into(),
+                _ => {}
             }
             if shape == Shape::Map {
                 f.make = format!("map[string]{}", scope.pb_kind(&p.kind)?);
@@ -117,7 +123,7 @@ pub fn to(
         amp: "",
         fail,
         pad: "",
-        null: "",
+        null: String::new(),
     };
     match (p.shape, p.required && !p.guarded) {
         (Shape::One, required) => {

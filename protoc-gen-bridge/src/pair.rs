@@ -51,12 +51,15 @@ impl Pairer<'_> {
             ),
         };
         // Neither SDK holds a list of values that may each be null as a plain
-        // list, and the bridge has no reading of it yet.
+        // list. Of messages it is read with an empty message for a null; of
+        // anything else the bridge has no reading yet.
         let each = s.items.as_deref().or(match &s.additional {
             Some(Additional::Of(value)) => Some(value),
             _ => None,
         });
-        if shape != Shape::One && each.is_some_and(|e| self.spec.resolve(e).1.nullable) {
+        let null = each.is_some_and(|e| self.spec.resolve(e).1.nullable);
+        let holes = null && shape == Shape::List && matches!(kind, Kind::Message { .. });
+        if shape != Shape::One && null && !holes {
             kind = Kind::Unsupported;
         }
         Pair {
@@ -68,7 +71,7 @@ impl Pairer<'_> {
             presence: field.cardinality == "optional",
             nullable: s.nullable,
             guarded,
-            holes: false,
+            holes,
         }
     }
 

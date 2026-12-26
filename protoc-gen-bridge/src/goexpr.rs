@@ -5,7 +5,7 @@
 
 use crate::gonames::{pb_scalar, sdk, sdk_enum, sdk_param, sdk_scalar};
 use crate::goscope::Scope;
-use crate::model::Kind;
+use crate::model::{Home, Kind};
 
 type Res<T> = Result<T, String>;
 
@@ -16,6 +16,10 @@ impl Scope<'_> {
             Kind::Scalar { source, format, .. } | Kind::Id { source, format, .. } => {
                 sdk_scalar(source, format).to_owned()
             }
+            Kind::Enum {
+                home: Home::Strings,
+                ..
+            } => sdk_enum(&Home::Strings),
             Kind::Enum { home, .. } => self.sdk_type(&sdk_enum(home)),
             Kind::Message { schema, .. } => self.sdk_type(&sdk(schema)),
             Kind::Timestamp => {

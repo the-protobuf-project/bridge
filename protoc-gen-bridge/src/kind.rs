@@ -53,4 +53,7 @@ pub enum Home {
     Property(String, String),
     /// A parameter of an operation, by operationId.
     Param(String, String),
+    /// The items of a list parameter with a name in components, which
+    /// oapi-codegen types as plain strings.
+    Strings,
 }

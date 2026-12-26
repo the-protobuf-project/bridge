@@ -6,8 +6,19 @@
 
 use crate::model::{Home, Kind};
 
-/// protoc-gen-go's name of a field or a message: "pet_id" is "PetId".
+/// protoc-gen-go's name of a field: "pet_id" is "PetId", and a name that a
+/// method of every message has gets "_" after it: "reset" is "Reset_".
 pub fn pb(s: &str) -> String {
+    const METHODS: [&str; 8] = [
+        "Reset",
+        "String",
+        "ProtoMessage",
+        "Marshal",
+        "Unmarshal",
+        "ExtensionRangeArray",
+        "ExtensionMap",
+        "Descriptor",
+    ];
     let b = s.as_bytes();
     let mut out = String::new();
     let mut i = 0;
@@ -29,6 +40,9 @@ pub fn pb(s: &str) -> String {
             }
         }
         i += 1;
+    }
+    if METHODS.contains(&out.as_str()) {
+        out.push('_');
     }
     out
 }
@@ -92,6 +106,7 @@ pub fn sdk_enum(home: &Home) -> String {
             None => sdk(schema) + &sdk(property),
         },
         Home::Param(op, param) => format!("{}Params{}", sdk(op), sdk(param)),
+        Home::Strings => "string".into(),
     }
 }
 
@@ -151,6 +166,7 @@ mod tests {
         assert_eq!(pb("pet_id"), "PetId");
         assert_eq!(pb("photo_uris"), "PhotoUris");
         assert_eq!(pb("field_1"), "Field_1");
+        assert_eq!(pb("reset"), "Reset_");
         assert_eq!(sdk("getPetById"), "GetPetById");
         assert_eq!(sdk("api_key"), "ApiKey");
         assert_eq!(sdk("gists/list-comments"), "GistslistComments");

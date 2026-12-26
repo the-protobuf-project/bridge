@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! A page of a list: the reply message holds one list beside its page
-//! token, and the schema one list that pairs with it, whatever each is
-//! called ("runners" beside a count).
+//! token and the fields that pair by name (a count), and the schema one
+//! list that pairs with it, whatever each is called.
 
 use crate::build::Builder;
 use crate::model::{Home, Kind, Op, Pair, Shape};
@@ -11,10 +11,11 @@ use crate::pair::short;
 use crate::schema::Schema;
 use crate::whole::within;
 use kiln_abi::irv1;
+use std::collections::BTreeSet;
 
 impl Builder<'_, '_> {
-    /// The pair of the one list of the reply message with the one list of
-    /// the schema s that pairs with it. None when there is no such pair; the
+    /// The pair of the one field of the reply message that is not paired
+    /// with the one list of the schema s that pairs with it. None when there is no such pair; the
     /// reason when s has only one list and it gives one.
     pub fn page(
         &mut self,
@@ -22,10 +23,15 @@ impl Builder<'_, '_> {
         s: &Schema,
         key: &str,
         op: &mut Op,
+        paired: &BTreeSet<String>,
     ) -> Option<Result<Pair, String>> {
-        let mut fields = output.fields.iter();
-        let field = fields.find(|f| short(&f.node.name) != "next_page_token")?;
-        if fields.any(|f| short(&f.node.name) != "next_page_token") {
+        let rest = |f: &&irv1::Field| {
+            let name = short(&f.node.name);
+            name != "next_page_token" && !paired.contains(name)
+        };
+        let mut fields = output.fields.iter().filter(rest);
+        let field = fields.next()?;
+        if fields.next().is_some() {
             return None;
         }
         let spec = self.pairer.spec;
