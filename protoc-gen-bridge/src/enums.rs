@@ -1,7 +1,7 @@
 // Copyright 2026 The Protobuf Project authors.
 // SPDX-License-Identifier: Apache-2.0
 
-//! What the source API sends for each enum value. onramp writes it in the
+//! What the source API sends for each enum value. adopt writes it in the
 //! value's comment, as: Wire value "available".
 
 use crate::model::{Enum, Rename};

@@ -7,7 +7,7 @@ way the AIPs ask. Three generators already do most of that work:
 
 | Step | Tool | Reads | Writes |
 | --- | --- | --- | --- |
-| 1 | onramp (`--http-routes source`) | the OpenAPI document | protos that keep each source route |
+| 1 | adopt (`--http-routes source`) | the OpenAPI document | protos that keep each source route |
 | 2 | an SDK generator (oapi-codegen for Go) | the OpenAPI document | a typed client of the source API |
 | 3 | protoc-gen-go, protoc-gen-go-grpc | the protos | messages and the gRPC service |
 
@@ -15,7 +15,7 @@ Nothing joins the two sides. protoc-gen-bridge is that join and nothing
 more: for each message a converter to and from the SDK's type, and for each
 method an adapter that calls the SDK and converts.
 
-![The OpenAPI document goes to onramp for the protos and to an SDK generator for the client; protoc-gen-bridge reads both and writes the converters and adapters between them.](assets/pipeline.svg)
+![The OpenAPI document goes to adopt for the protos and to an SDK generator for the client; protoc-gen-bridge reads both and writes the converters and adapters between them.](assets/pipeline.svg)
 
 There is no bridge runtime. All generated code comes from templates and
 depends only on the SDK, the protobuf library and gRPC.

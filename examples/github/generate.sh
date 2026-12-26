@@ -8,7 +8,7 @@
 # checked; nothing here calls GitHub's API. What this writes (openapi.json,
 # proto/, go/gen, go/sdk, rust/gen, rust/sdk) is large and is not kept in
 # the repository.
-# Needs on PATH: onramp, kiln, go, protoc-gen-go, protoc-gen-go-grpc; curl,
+# Needs on PATH: adopt, kiln, go, protoc-gen-go, protoc-gen-go-grpc; curl,
 # jq, shasum, cargo-progenitor 0.14.0, protoc-gen-prost 0.5.0,
 # protoc-gen-tonic 0.5.0 and rustfmt.
 set -eu
@@ -28,10 +28,10 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 # The protos, with the source's routes kept.
-onramp build --in openapi.json --kind openapi --prefix github \
-  --http-routes source --go-module "$module" --no-lint --out "$tmp/onramp" > /dev/null
+adopt build --in openapi.json --kind openapi --prefix github \
+  --http-routes source --go-module "$module" --no-lint --out "$tmp/adopt" > /dev/null
 rm -rf proto
-cp -R "$tmp/onramp/protobuf" proto
+cp -R "$tmp/adopt/protobuf" proto
 
 # Go. skip-go.txt names what oapi-codegen cannot read; the bridge is given
 # the same document, so it reports those as having no call.

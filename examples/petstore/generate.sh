@@ -4,7 +4,7 @@
 #
 # Generates the Go and the Rust code of the Petstore example. For Go:
 #   1. the SDK of the source API, from its OpenAPI document (oapi-codegen);
-#   2. the messages and the gRPC service, from the protos that onramp wrote
+#   2. the messages and the gRPC service, from the protos that adopt wrote
 #      with --http-routes source (protoc-gen-go, protoc-gen-go-grpc);
 #   3. the service layer, with its checks and hooks (protoc-gen-service);
 #   4. the bridge between the SDK and the rest (protoc-gen-bridge), which

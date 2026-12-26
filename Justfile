@@ -26,7 +26,7 @@ example:
 
 # The whole of GitHub's REST API, as a large document: generate, then each
 # language's lints and the shared cases against a local mock. It fetches the
-# document once, needs onramp, and takes some minutes, so check leaves it
+# document once, needs adopt, and takes some minutes, so check leaves it
 # out. What it generates is not in git; its files are checked for length here.
 # Last, the differential test: casegen makes cases for every method that
 # reads only and is generated in both languages, Go records what its bridge

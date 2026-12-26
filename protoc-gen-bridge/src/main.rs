@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! protoc-gen-bridge is a kiln plugin. From protos that keep the routes of
-//! another API (as onramp writes them with --http-routes source), it
+//! another API (as adopt writes them with --http-routes source), it
 //! generates a gRPC server that answers each method by calling that API.
 //!
 //! ```text

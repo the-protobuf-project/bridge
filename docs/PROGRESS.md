@@ -28,7 +28,7 @@ is private and the module is not on the Bazel Central Registry.
   The rule `bridge_gen` (`bazel/bridge.bzl`) runs the plugin through kiln,
   which the caller passes; `e2e/` uses it for Go and Rust.
 - Petstore example (`examples/petstore`): the SDK from oapi-codegen v2.9.0,
-  the protos from onramp, the bridge, and a test that runs the generated
+  the protos from adopt, the bridge, and a test that runs the generated
   server against a local mock of the source API.
 - 31 shared cases (`examples/petstore/cases`): the exact HTTP request and
   the gRPC reply or code. They cover 400, 401, 403, 404, 409, 422, 429, 500,
@@ -43,7 +43,7 @@ is private and the module is not on the Bazel Central Registry.
 
 ## GitHub's REST API (`examples/github`, `just github`)
 
-- The whole document, 1,307 operations: onramp writes 46 packages and 641
+- The whole document, 1,307 operations: adopt writes 46 packages and 641
   proto files; both SDKs, the protos' code and the bridge compile; `go vet`,
   `gofmt`, `cargo fmt --check` and `cargo clippy -D warnings` pass; a second
   run is byte-identical. Generated: 1,080 methods in Go, 1,060 in Rust. The other
@@ -94,7 +94,7 @@ is private and the module is not on the Bazel Central Registry.
   rustfmt; `just github` fails if one does. None does today.
 - A property `name` that is not an id is `display_name` in the protos, with
   no record of its source. The bridge no longer takes it for the id; it
-  leaves both fields empty unless bridge.yaml names them. Reported: onramp issue 14.
+  leaves both fields empty unless bridge.yaml names them. Reported: adopt issue 14.
 
 ### Go against Rust, on every read method
 
@@ -140,11 +140,11 @@ without an error.
 
 - Bodies that are not one JSON object: a list, a form, raw bytes. Such a
   method is reported and answers UNIMPLEMENTED (Petstore: UploadFile,
-  AddUsersListInput: onramp wrote `repeated string` for a list of objects).
+  AddUsersListInput: adopt wrote `repeated string` for a list of objects).
 - String formats with a type of their own in the SDK: uuid, email, byte, and
   a date outside a parameter. Such a field is reported and not converted.
 - oneOf, allOf, and oneOf query parameters.
-- Nested resource names (`a/{a}/b/{b}`): onramp does not record where a
+- Nested resource names (`a/{a}/b/{b}`): adopt does not record where a
   parent comes from.
 - Objects written in place as properties of a whole reply or of a body.
 - Dates outside parameters.
@@ -161,7 +161,7 @@ without an error.
   private repository. `release.yaml` now has a job for a private
   repository (the same tests and archive, no provenance, no BCR), and it
   made `v0.1.1`.
-- The GitHub example in CI: it needs onramp, which is a private repository,
+- The GitHub example in CI: it needs adopt, which is a private repository,
   and both SDKs, which are over a million lines.
 - Release binaries have not run. `.github/workflows/binaries.yaml` and
   `scripts/package-binary.sh` attach `protoc-gen-bridge-<version>-<os>-<arch>.tar.gz`
@@ -174,18 +174,22 @@ without an error.
   and the cache, database, events, MCP and Code Mode layers over it.
   GraphQL sources.
 
+- adopt (onramp until 2026-12-26) at its main does not write protos that
+  link for GitHub's API (adopt issue 20). `just github` passes with a
+  build of 915b562, the last that does.
+
 ## To decide
 
 1. `src/gonames.rs` has protoc-gen-go's field naming rule (`pet_id` is
    `PetId`). kiln-abi's `naming::go_name` gives `PetID`. Reported: kiln
    issue 75.
-2. onramp: a schema with both `name` and `displayName` gives two fields
-   with one JSON name, which kiln rejects. Reported: onramp issue 15.
+2. adopt: a schema with both `name` and `displayName` gives two fields
+   with one JSON name, which kiln rejects. Reported: adopt issue 15.
 3. Other generators' files pass 200 lines (protoc-gen-go, oapi-codegen,
    protoc-gen-service, progenitor, protoc-gen-prost, protoc-gen-tonic).
    They are exempt from the check by file name.
-4. The local onramp branch `feat/bridge-map` is not used here. It holds
-   two commits that are not on onramp's main, one of them a fix for item 2;
+4. The local adopt branch `feat/bridge-map` is not used here. It holds
+   two commits that are not on adopt's main, one of them a fix for item 2;
    its owner decides whether it goes.
 5. kiln cannot run protoc-gen-tonic as it is: "protoc-gen-tonic inserts into
    petstore/pet/v1/petstore.pet.v1.rs, which kiln does not support". The

@@ -4,7 +4,7 @@
 #
 # Fails when a file is longer than 200 lines: hand-written, a template, or
 # written by protoc-gen-bridge. Not checked: lock files, licences, and what
-# other tools write (onramp's protos; the Go of protoc-gen-go, oapi-codegen
+# other tools write (adopt's protos; the Go of protoc-gen-go, oapi-codegen
 # and protoc-gen-service; the Rust of progenitor, protoc-gen-prost and
 # protoc-gen-tonic and protoc-gen-service; kiln's descriptor sets; the project's diagram kit in
 # docs/assets/kit; and the OpenAPI documents of other projects).

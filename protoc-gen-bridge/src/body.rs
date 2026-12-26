@@ -106,7 +106,7 @@ impl Builder<'_, '_> {
             if let Some(inline) = self.inline(field, schema, op) {
                 return Ok((status.clone(), Some(inline?)));
             }
-            // onramp names one property of the reply as the body; the reply
+            // adopt names one property of the reply as the body; the reply
             // is then the whole message, and the field one of its parts.
             if !list && self.holds(field, schema) {
                 if let Ok(reply) = self.whole(output, schema, op) {

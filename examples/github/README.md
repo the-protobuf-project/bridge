@@ -14,7 +14,7 @@ sha256. The tests run against a local mock.
 just github
 ```
 
-It needs `onramp` on `PATH`, beside what Petstore needs. It generates,
+It needs `adopt` on `PATH`, beside what Petstore needs. It generates,
 checks the format and the lints of each language, runs the cases, and fails
 if a generated bridge file passes 200 lines. Last, `go/casegen` writes cases
 for every read method both languages generate, Go runs them and records each

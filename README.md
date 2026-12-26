@@ -40,7 +40,7 @@ nothing else.
 
 | Today | With bridge |
 | --- | --- |
-| onramp writes protos, protoc-gen-go the messages and service, oapi-codegen an SDK. Nothing joins the two sides. | One plugin writes the join: a converter for each message and an adapter for each method. |
+| adopt writes protos, protoc-gen-go the messages and service, oapi-codegen an SDK. Nothing joins the two sides. | One plugin writes the join: a converter for each message and an adapter for each method. |
 | A call that changes data goes out as soon as it is wired. | Reads are on by default. A method that changes data answers PERMISSION_DENIED until `bridge.yaml` lists it under `writes`. |
 | What a converter skips is found in production. | A method the plugin cannot call answers UNIMPLEMENTED, and `bridge.report.md` lists it and every field not carried over. |
 
@@ -60,7 +60,7 @@ while the repository is private. [docs/USAGE.md](docs/USAGE.md) has the rule
 `bridge_gen` and the release binaries.
 
 You bring three things, each made by an existing tool from one OpenAPI
-document: protos that keep the source routes (onramp), the messages and gRPC
+document: protos that keep the source routes (adopt), the messages and gRPC
 service (protoc-gen-go, protoc-gen-go-grpc), and an SDK of the source API
 (oapi-codegen). Then run the plugin through kiln:
 
@@ -99,7 +99,7 @@ The caller builds the SDK client, so no secret is in generated code or in
 ## How it works
 
 <p align="center">
-  <img src="docs/assets/pipeline.svg" alt="From one OpenAPI document, onramp writes protos and oapi-codegen writes an SDK; protoc-gen-go writes messages and the gRPC interface; protoc-gen-bridge reads the protos and the document and writes the converters and adapters between them." width="900">
+  <img src="docs/assets/pipeline.svg" alt="From one OpenAPI document, adopt writes protos and oapi-codegen writes an SDK; protoc-gen-go writes messages and the gRPC interface; protoc-gen-bridge reads the protos and the document and writes the converters and adapters between them." width="900">
 </p>
 
 Three tools write the two sides from the OpenAPI document. protoc-gen-bridge

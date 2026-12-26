@@ -96,7 +96,7 @@ impl GoTypes {
     /// go_package option, since nothing else says where its Go code is.
     pub fn package(&self, file: &str) -> Result<&GoPackage, String> {
         self.packages.get(file).ok_or_else(|| {
-            format!("{file} has no go_package option: add one (onramp writes it with --go-module)")
+            format!("{file} has no go_package option: add one (adopt writes it with --go-module)")
         })
     }
 

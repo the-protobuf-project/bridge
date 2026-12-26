@@ -1,4 +1,4 @@
-// How it works: one OpenAPI document gives protos (onramp), an SDK
+// How it works: one OpenAPI document gives protos (adopt), an SDK
 // (oapi-codegen) and messages and a gRPC interface (protoc-gen-go). The
 // plugin reads the protos and the document, and writes the code between them.
 
@@ -6,7 +6,7 @@ import { box, boxWidth, INK, line, MESSAGING, SOURCE, svg } from "./kit/diagram.
 
 type Cell = [name: string, note: string];
 const spec: Cell = ["OpenAPI document", "the one input"];
-const onramp: Cell = ["onramp", "writes protos"];
+const adopt: Cell = ["adopt", "writes protos"];
 const sdkgen: Cell = ["oapi-codegen", "writes the SDK"];
 const protos: Cell = ["protos", "with source routes"];
 const sdk: Cell = ["SDK", "typed client"];
@@ -16,7 +16,7 @@ const iface: Cell = ["gRPC service interface", "and messages"];
 const glue: Cell = ["converters, adapters", "between service and SDK"];
 
 const gap = 36;
-const colW = [[spec], [onramp, sdkgen], [protos, sdk], [pbgen, plugin], [iface, glue]].map((c) =>
+const colW = [[spec], [adopt, sdkgen], [protos, sdk], [pbgen, plugin], [iface, glue]].map((c) =>
   Math.max(...c.map((cell) => boxWidth(...cell))),
 );
 const x: number[] = [];
@@ -29,12 +29,12 @@ const right = (c: number) => x[c] + colW[c];
 export default svg(
   width,
   256,
-  "From one OpenAPI document, onramp writes protos and oapi-codegen writes an SDK; protoc-gen-go writes messages and the gRPC interface; protoc-gen-bridge reads the protos and the document and writes the converters and adapters between them.",
+  "From one OpenAPI document, adopt writes protos and oapi-codegen writes an SDK; protoc-gen-go writes messages and the gRPC interface; protoc-gen-bridge reads the protos and the document and writes the converters and adapters between them.",
   at(0, 1, spec, SOURCE) +
     line(right(0), rows[1], x[1] - 2, rows[0]) +
     line(right(0), rows[1], x[1] - 2, rows[2]) +
     line(right(0), rows[1], x[3] - 2, rows[1]) +
-    at(1, 0, onramp, INK) +
+    at(1, 0, adopt, INK) +
     at(1, 2, sdkgen, INK) +
     line(right(1), rows[0], x[2] - 2, rows[0]) +
     line(right(1), rows[2], x[2] - 2, rows[2]) +
