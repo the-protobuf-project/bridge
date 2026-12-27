@@ -1,7 +1,42 @@
 # Usage
 
-What the README leaves out: the report, the Bazel rule and the release
-binaries.
+What the README leaves out: the parameters, registering the bridge, the
+report, the Bazel rule, the checks and the release binaries.
+
+## The parameters
+
+| Parameter | Meaning |
+| --- | --- |
+| `lang` | `go` or `rust`. Required. |
+| `spec` | The OpenAPI document of the source API. Required. |
+| `sdk` | Its SDK: the Go import path, or the Rust crate. Required. |
+| `service` | Go: the module of protoc-gen-service's output; adds `Handlers()`. Optional. |
+| `rust_service` | Rust: the module of protoc-gen-service's output; adds `handlers()`. Optional. |
+| `config` | `bridge.yaml`; optional. |
+| `rust_proto` | Rust: the module where prost's packages are mounted. Default `crate`. |
+| `paths`, `module` | Go: as protoc-gen-go. |
+
+An unknown parameter is an error. `bridge.yaml` is in [DESIGN.md](DESIGN.md).
+
+## Register the bridge
+
+Under protoc-gen-service, Go needs `service` and Rust needs `rust_service`.
+
+```go
+client, err := sdk.NewClientWithResponses(baseURL) // address, credentials, HTTP settings
+bridge := petpbbridge.NewPetServiceBridge(client)
+
+petpb.RegisterPetServiceServer(server, bridge) // as it is, or
+svc, err := petpbsvc.NewPetServiceServer(bridge.Handlers(), petpbsvc.NopPetServiceHooks{}) // under protoc-gen-service
+```
+
+```rust
+let client = petstore_sdk::Client::new(base_url); // or new_with_client, with your reqwest client
+let service = PetServiceServer::new(PetServiceBridge::new(client.clone())); // as it is, or
+let handlers = PetServiceBridge::new(client).handlers(); // under protoc-gen-service
+```
+
+The caller builds the SDK client, so no secret is in generated code or in `bridge.yaml`.
 
 ## The report
 
@@ -78,6 +113,13 @@ The output is one directory named after the target, with the same files as
 protos, so take the directory whole (a copy, a filegroup, a genrule).
 `e2e/` is a module that depends on `tpp_bridge` and runs the rule for Go and
 for Rust.
+
+## Checks
+
+`just check` runs the plugin's format, clippy, unit and golden tests, Petstore
+in Go and Rust (and `rust-service`), the line check and Bazel. CI leaves out
+`rust-service`, which needs runtime-rs, a private repository. `just github`
+runs the GitHub example.
 
 ## Release binaries
 

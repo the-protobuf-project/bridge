@@ -6,19 +6,65 @@
 
 <p align="center">
   Offer a REST API as gRPC.<br>
-  <code>protoc-gen-bridge</code> writes the converters and adapters between a gRPC service and the SDK of the API it answers from.
+  Generated converters and thin adapters between a gRPC service and the SDK of the API it answers from.
 </p>
 
-> **Status: v0.2.0 is the latest release.** Go and Rust output work and are tested on
-> Petstore with the same cases. Each release carries the plugin for Linux and macOS.
-> There are no packages and no Buf Schema Registry module yet. See [Status](#status).
+<p align="center">
+  <a href="https://github.com/the-protobuf-project/bridge/releases/latest"><img src="https://img.shields.io/github/v/release/the-protobuf-project/bridge?label=release" alt="Latest release"></a>
+  <a href="https://github.com/the-protobuf-project/bridge/actions/workflows/ci.yaml"><img src="https://github.com/the-protobuf-project/bridge/actions/workflows/ci.yaml/badge.svg" alt="CI"></a>
+  <a href="https://crates.io/crates/kiln-abi"><img src="https://img.shields.io/badge/kiln--abi-0.3.0-blue" alt="Built on kiln-abi 0.3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License"></a>
+</p>
+
+bridge offers a REST API as gRPC. It is a [kiln](https://github.com/the-protobuf-project/kiln)
+plugin, written in Rust on `kiln-abi`. A gRPC service built from protos that
+keep the routes of a REST API can answer by calling that API through its typed
+SDK: the plugin writes a converter for each message and an adapter for each
+method, and nothing else.
+
+## Install
+
+The latest release, v0.2.0, carries the plugin for Linux and macOS, x86_64 and
+aarch64, each with a checksum:
+
+```console
+$ gh release download v0.2.0 -R the-protobuf-project/bridge -p 'protoc-gen-bridge-0.2.0-macos-aarch64.tar.gz*'
+$ shasum -a 256 -c protoc-gen-bridge-0.2.0-macos-aarch64.tar.gz.sha256
+protoc-gen-bridge-0.2.0-macos-aarch64.tar.gz: OK
+$ tar xzf protoc-gen-bridge-0.2.0-macos-aarch64.tar.gz
+```
+
+The files are `protoc-gen-bridge-<version>-<os>-<arch>.tar.gz`, with `os` as
+`linux` or `macos` and `arch` as `x86_64` or `aarch64`. Put `protoc-gen-bridge` on
+`PATH`, beside [kiln](https://github.com/the-protobuf-project/kiln) (CI tests
+with 0.3.0).
+
+main is ahead of v0.2.0. To build the plugin from a checkout, you need Rust:
+
+```console
+$ (cd protoc-gen-bridge && cargo build)
+$ bazel build //protoc-gen-bridge
+```
+
+Under Bazel the module is `tpp_bridge` and the plugin is
+`@tpp_bridge//protoc-gen-bridge`. It is not on crates.io or the Bazel Central
+Registry. [docs/USAGE.md](docs/USAGE.md) has the rule `bridge_gen` and the
+release binaries.
+
+## Stability
+
+The output for the same input is the same bytes on every run: each golden test
+runs the plugin twice and compares. An unknown parameter is an error, and so is
+a name in `bridge.yaml` that fits nothing in the protos. What the plugin cannot
+convert is reported, not dropped. The [Status](#status) table says what is
+tested.
 
 bridge is part of [The Protobuf Project](https://github.com/the-protobuf-project).
-It is a [kiln](https://github.com/the-protobuf-project/kiln) plugin, written
-in Rust on `kiln-abi`. A gRPC service built from protos that keep the routes
-of a REST API can answer by calling that API through its typed SDK: the plugin
-writes a converter for each message and an adapter for each method, and
-nothing else.
+The project's mark is one pill fanning out into three: one `.proto` becomes
+many things. bridge's mark adds the span: a yellow pill on the left and a blue
+one on the right, joined by an arch of ink pills. The schema of the
+source API stands at one end, gRPC at the other, and the generated code is the
+arch between.
 
 <p align="center">
   <img src="docs/assets/hero.svg" alt="A gRPC caller calls the generated bridge, which makes a typed SDK call to the source REST API and converts the answer back to messages." width="900">
@@ -26,8 +72,10 @@ nothing else.
 
 ## Contents
 
+- [Install](#install)
+- [Stability](#stability)
 - [Why](#why)
-- [Build and quick start](#build-and-quick-start)
+- [Quick start](#quick-start)
 - [How it works](#how-it-works)
 - [What the generated code does](#what-the-generated-code-does)
 - [Configuration](#configuration)
@@ -43,56 +91,26 @@ nothing else.
 | A call that changes data goes out as soon as it is wired. | Reads are on by default. A method that changes data answers PERMISSION_DENIED until `bridge.yaml` lists it under `writes`. |
 | What a converter skips is found in production. | A method the plugin cannot call answers UNIMPLEMENTED, and `bridge.report.md` lists it and every field not carried over. |
 
-## Build and quick start
-
-The plugin is built from a checkout. It needs Rust and
-[kiln](https://github.com/the-protobuf-project/kiln) on `PATH` (CI tests with 0.3.0).
-The releases are `v0.1.0` and `v0.1.1`; neither has a binary.
-
-```sh
-(cd protoc-gen-bridge && cargo build)   # or: bazel build //protoc-gen-bridge
-```
-
-Under Bazel the module is `tpp_bridge` and the plugin is
-`@tpp_bridge//protoc-gen-bridge`. It is not on the Bazel Central Registry
-yet. [docs/USAGE.md](docs/USAGE.md) has the rule
-`bridge_gen` and the release binaries.
+## Quick start
 
 You bring three things, each made by an existing tool from one OpenAPI
 document: protos that keep the source routes (adopt), the messages and gRPC
 service (protoc-gen-go, protoc-gen-go-grpc), and an SDK of the source API
 (oapi-codegen). Then run the plugin through kiln:
 
-```sh
-kiln proto \
-  --emit=go=gen --emit=go-grpc=gen --emit=bridge=gen \
-  -C bridge.lang=go \
-  -C bridge.spec=openapi.json \
-  -C bridge.sdk=example.com/petstore/sdk \
-  -C bridge.config=bridge.yaml
+```console
+$ kiln proto \
+    --emit=go=gen --emit=go-grpc=gen --emit=bridge=gen \
+    -C bridge.lang=go \
+    -C bridge.spec=openapi.json \
+    -C bridge.sdk=example.com/petstore/sdk \
+    -C bridge.config=bridge.yaml
 ```
 
 For Rust the tools are protoc-gen-prost, protoc-gen-tonic and progenitor
 (`bridge.lang=rust`, `bridge.sdk=petstore_sdk`); run rustfmt after.
-`examples/petstore/generate.sh` runs the chain in both languages. Then
-register the bridge as a gRPC server (under protoc-gen-service, Go needs
-`service` and Rust needs `rust_service`):
-
-```go
-client, err := sdk.NewClientWithResponses(baseURL) // address, credentials, HTTP settings
-bridge := petpbbridge.NewPetServiceBridge(client)
-
-petpb.RegisterPetServiceServer(server, bridge) // as it is, or
-svc, err := petpbsvc.NewPetServiceServer(bridge.Handlers(), petpbsvc.NopPetServiceHooks{}) // under protoc-gen-service
-```
-
-```rust
-let client = petstore_sdk::Client::new(base_url); // or new_with_client, with your reqwest client
-let service = PetServiceServer::new(PetServiceBridge::new(client.clone())); // as it is, or
-let handlers = PetServiceBridge::new(client).handlers(); // under protoc-gen-service
-```
-
-The caller builds the SDK client, so no secret is in generated code or in `bridge.yaml`.
+`examples/petstore/generate.sh` runs the chain in both languages.
+Then register the bridge as a gRPC server, as in [docs/USAGE.md](docs/USAGE.md#register-the-bridge).
 
 ## How it works
 
@@ -135,29 +153,10 @@ send the same requests.
 
 ## Configuration
 
-The plugin's parameters:
-
-| Parameter | Meaning |
-| --- | --- |
-| `lang` | `go` or `rust`. Required. |
-| `spec` | The OpenAPI document of the source API. Required. |
-| `sdk` | Its SDK: the Go import path, or the Rust crate. Required. |
-| `service` | Go: the module of protoc-gen-service's output; adds `Handlers()`. Optional. |
-| `rust_service` | Rust: the module of protoc-gen-service's output; adds `handlers()`. Optional. |
-| `config` | `bridge.yaml`; optional. |
-| `rust_proto` | Rust: the module where prost's packages are mounted. Default `crate`. |
-| `paths`, `module` | Go: as protoc-gen-go. |
-
-An unknown parameter is an error, and so is a name in `bridge.yaml` that fits
-nothing in the protos. The file holds what the protos cannot say:
-
-| Key | Meaning |
-| --- | --- |
-| `writes` | The methods that may change data |
-| `fields` | A field's source property, where it is not the field's JSON name |
-| `ids` | The property with a resource's id, where more than one could be it |
-| `query` | A request field's parameter, where it is not the field's JSON name |
-| `paging` | The parameters for the page's size and number; the next page from the Link header |
+The plugin's parameters (`lang`, `spec`, `sdk`, `service`, `rust_service`,
+`config`, `rust_proto`, `paths`, `module`) are in [docs/USAGE.md](docs/USAGE.md).
+`bridge.yaml` holds what the protos cannot say: `writes`, `fields`, `ids`,
+`query` and `paging`, in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Repository layout
 
@@ -173,10 +172,7 @@ nothing in the protos. The file holds what the protos cannot say:
 | `scripts/package-binary.sh`, `.github/workflows/binaries.yaml` | Pack the plugin for one machine, and attach the packs to a release |
 | `scripts/check-lines.sh` | Fails when a file passes 200 lines |
 
-`just check` runs the plugin's format, clippy, unit and golden tests, Petstore
-in Go and Rust (and `rust-service`), the line check and Bazel. CI leaves out
-`rust-service`, which needs runtime-rs, a private repository. `just github`
-runs the GitHub example.
+`just check` runs every check; [docs/USAGE.md](docs/USAGE.md#checks) says which.
 
 ## Status
 
