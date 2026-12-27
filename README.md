@@ -9,10 +9,9 @@
   <code>protoc-gen-bridge</code> writes the converters and adapters between a gRPC service and the SDK of the API it answers from.
 </p>
 
-> **Status: v0.1.1 is the latest release, in a private repository.** Go and
-> Rust output work and are tested on Petstore with the same cases. There are no
-> packages, no Buf Schema Registry module and no prebuilt binaries yet. See
-> [Status](#status).
+> **Status: v0.2.0 is the latest release.** Go and Rust output work and are tested on
+> Petstore with the same cases. Each release carries the plugin for Linux and macOS.
+> There are no packages and no Buf Schema Registry module yet. See [Status](#status).
 
 bridge is part of [The Protobuf Project](https://github.com/the-protobuf-project).
 It is a [kiln](https://github.com/the-protobuf-project/kiln) plugin, written
@@ -56,7 +55,7 @@ The releases are `v0.1.0` and `v0.1.1`; neither has a binary.
 
 Under Bazel the module is `tpp_bridge` and the plugin is
 `@tpp_bridge//protoc-gen-bridge`. It is not on the Bazel Central Registry
-while the repository is private. [docs/USAGE.md](docs/USAGE.md) has the rule
+yet. [docs/USAGE.md](docs/USAGE.md) has the rule
 `bridge_gen` and the release binaries.
 
 You bring three things, each made by an existing tool from one OpenAPI
@@ -93,8 +92,7 @@ let service = PetServiceServer::new(PetServiceBridge::new(client.clone())); // a
 let handlers = PetServiceBridge::new(client).handlers(); // under protoc-gen-service
 ```
 
-The caller builds the SDK client, so no secret is in generated code or in
-`bridge.yaml`.
+The caller builds the SDK client, so no secret is in generated code or in `bridge.yaml`.
 
 ## How it works
 
@@ -110,6 +108,8 @@ design, with what it takes from the protos and from `spec`, is in
 [docs/DESIGN.md](docs/DESIGN.md).
 
 ## What the generated code does
+
+<p align="center"><img src="docs/assets/adapter.svg" alt="One adapter converts the proto request to the SDK type, makes one SDK call and converts the reply to a proto reply; a method that is not generated answers UNIMPLEMENTED, a write not under writes answers PERMISSION_DENIED and a request that does not convert answers INVALID_ARGUMENT, all before any call." width="900"></p>
 
 Reads are on, writes are off until you say so. In the Petstore example,
 `bridge.yaml` switches on methods such as:
@@ -190,7 +190,7 @@ runs the GitHub example.
 | GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 1,148 (Go) and 1,128 (Rust) methods generated, the rest reported |
 | oneOf, allOf, nested resource names, OpenAPI 3.1, paging by a cursor | Not supported or not tried |
 | Bazel: the plugin, its tests and the rule `bridge_gen` | Works; ready for the BCR, not published |
-| Release binaries (linux and macos, x86_64 and aarch64) | Set up; not run yet, the next tag is the first |
+| Release binaries (linux and macos, x86_64 and aarch64) | Works: attached to v0.2.0, each with a checksum |
 | Cache, database, events, MCP and Code Mode | Later layers, through protoc-gen-service |
 
 [docs/PROGRESS.md](docs/PROGRESS.md) has the open questions.

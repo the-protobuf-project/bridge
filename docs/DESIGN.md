@@ -15,7 +15,7 @@ Nothing joins the two sides. protoc-gen-bridge is that join and nothing
 more: for each message a converter to and from the SDK's type, and for each
 method an adapter that calls the SDK and converts.
 
-![The OpenAPI document goes to adopt for the protos and to an SDK generator for the client; protoc-gen-bridge reads both and writes the converters and adapters between them.](assets/pipeline.svg)
+<p align="center"><img src="assets/pipeline.svg" alt="The OpenAPI document goes to adopt for the protos and to an SDK generator for the client; protoc-gen-bridge reads both and writes the converters and adapters between them." width="900"></p>
 
 There is no bridge runtime. All generated code comes from templates and
 depends only on the SDK, the protobuf library and gRPC.
@@ -69,6 +69,8 @@ oapi-codegen's rules) and expressions (`src/goexpr.rs`). Templates under
 `templates/go` lay the code out, one file per job, and decide nothing.
 
 ## Generated files
+
+<p align="center"><img src="assets/files.svg" alt="protoc-gen-go and protoc-gen-go-grpc write the .pb.go files, oapi-codegen writes the SDK beside gen, and protoc-gen-bridge writes the bridge package, bridgex and bridge.report.md." width="900"></p>
 
 The layout follows protoc-gen-service, which puts its code in a package
 beside the protos' own (`petpbsvc`). The bridge's is `petpbbridge`:

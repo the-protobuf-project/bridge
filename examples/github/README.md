@@ -8,6 +8,8 @@ Nothing here calls GitHub's API. `generate.sh` fetches the OpenAPI document
 once, from `github/rest-api-description` at a fixed commit, and checks its
 sha256. The tests run against a local mock.
 
+<p align="center"><img src="../../docs/assets/github.svg" alt="One pinned OpenAPI document makes the protos with adopt and a Go and a Rust SDK; protoc-gen-bridge writes a bridge for each language; go test and cargo test run the same 53 cases through their bridge against a local mock, never GitHub's API." width="900"></p>
+
 ## Run it
 
 ```sh

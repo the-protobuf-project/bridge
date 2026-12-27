@@ -103,5 +103,5 @@ checksums, and attaches the files to the release. Both release paths (the
 Bazel one and the one for a private repository) make a draft; `finalize`
 publishes it once the files are there.
 
-This has not run. `v0.1.0` and `v0.1.1` have no binaries, and the next tag
-is the first run of the workflow.
+It first ran for `v0.2.0`, which has all four. `v0.1.0` and `v0.1.1` have
+no binaries.

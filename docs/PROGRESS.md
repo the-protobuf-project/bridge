@@ -1,8 +1,8 @@
 # Progress
 
-`main` is the default branch and the ground truth, in the private
-repository. The releases are `v0.1.0` and `v0.1.1`, the latest. The repository
-is private and the module is not on the Bazel Central Registry.
+`main` is the default branch and the ground truth, in a public repository.
+The releases are `v0.1.0`, `v0.1.1` and `v0.2.0`, the latest; `main` is ahead
+of it. The module is not on the Bazel Central Registry.
 
 ## Done
 
@@ -158,19 +158,19 @@ differences, all in Go and all fixed; `examples/github/README.md` has them.
 - Publishing to the Bazel Central Registry. What is ready: `.bcr/`,
   `scripts/set-version.sh`, `release_prep.sh` and `release.yaml`, as mcp
   has them; the archive that release_prep.sh writes builds on its own. What
-  it waits for: a public repository, and the BCR_PUBLISH_TOKEN secret and
-  the WALLE_BOT variables on it. The public path of the release workflow has
+  it waits for: the BCR_PUBLISH_TOKEN secret and the WALLE_BOT variables on
+  the repository, which is public now. The public path of the release workflow has
   not run. The registry's presubmit lists Bazel 9 only; 8 is not tried.
 - `v0.1.0` was released by hand: bazel-contrib's workflow cannot read a
   private repository. `release.yaml` now has a job for one (the same tests
   and archive, no provenance, no BCR), and it made `v0.1.1`.
 - The GitHub example in git and in CI: it needs adopt, a private repository,
   and the document and both SDKs are too large (over a million lines).
-- Release binaries have not run. `.github/workflows/binaries.yaml` and
+- Release binaries ran first for `v0.2.0`. `.github/workflows/binaries.yaml` and
   `scripts/package-binary.sh` attach `protoc-gen-bridge-<version>-<os>-<arch>.tar.gz`
   and its `.sha256` (linux and macos, x86_64 and aarch64) to each release.
-  Both release paths make a draft and `finalize` publishes it. The next tag
-  is the first run; `v0.1.0` and `v0.1.1` have no binaries.
+  Both release paths make a draft and `finalize` publishes it. `v0.1.0` and
+  `v0.1.1` have no binaries. `v0.2.0` took the private path: no provenance.
 - Paging other than by page number (a cursor, an offset): page_size and
   page_token are not sent, and the report says so for each method.
 - protoc-gen-service's application shell (Go needs `store=true` today), the
