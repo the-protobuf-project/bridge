@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # The kiln that the tests run: a tag such as v0.4.0, or a branch.
-      KILN_REF: v0.3.0
+      KILN_REF: v0.4.5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Get kiln

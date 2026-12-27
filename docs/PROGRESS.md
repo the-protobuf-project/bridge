@@ -1,8 +1,8 @@
 # Progress
 
 `main` is the default branch and the ground truth, in a public repository.
-The releases are `v0.1.0`, `v0.1.1` and `v0.2.0`, the latest; `main` is ahead
-of it. The module is not on the Bazel Central Registry.
+The releases are `v0.1.0`, `v0.1.1`, `v0.2.0` and `v0.3.0`, the latest, built
+on kiln-abi 0.4.5. The module is not on the Bazel Central Registry.
 
 ## Done
 
@@ -23,7 +23,7 @@ of it. The module is not on the Bazel Central Registry.
   test that runs the same 58 cases through tonic against a local mock.
 - Bazel: the module `tpp_bridge`. `//protoc-gen-bridge` is the plugin, built
   from the crates of Cargo.lock; its test runs the unit tests and the golden
-  cases with the kiln 0.3.0 release binary, pinned by sha256. `e2e/` is a
+  cases with the kiln 0.4.5 release binary, pinned by sha256. `e2e/` is a
   module that depends on it. Bazel's and Cargo's binaries write the same.
   The rule `bridge_gen` (`bazel/bridge.bzl`) runs the plugin through kiln,
   which the caller passes; `e2e/` uses it for Go and Rust.
@@ -165,7 +165,7 @@ differences, all in Go and all fixed; `examples/github/README.md` has them.
   private repository. `release.yaml` now has a job for one (the same tests
   and archive, no provenance, no BCR), and it made `v0.1.1`.
 - The GitHub example in git and in CI: it needs adopt, a private repository,
-  and the document and both SDKs are too large (over a million lines).
+  and is over a million lines. It runs on kiln 0.3.0 only (kiln issue 128).
 - Release binaries ran first for `v0.2.0`. `.github/workflows/binaries.yaml` and
   `scripts/package-binary.sh` attach `protoc-gen-bridge-<version>-<os>-<arch>.tar.gz`
   and its `.sha256` (linux and macos, x86_64 and aarch64) to each release.

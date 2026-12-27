@@ -7,6 +7,6 @@ publish = false
 
 [dependencies]
 askama = { version = "0.16", default-features = false, features = ["derive", "std"] }
-kiln-abi = "0.3.0"
+kiln-abi = "0.4.5"
 serde = { version = "1", features = ["derive"] }
 serde_yaml_ng = "0.10"

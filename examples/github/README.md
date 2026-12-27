@@ -126,7 +126,10 @@ which property is the id. The bridge does not guess: `bridge.yaml` says so
 for the license, and the case "a license" checks `licenses/mit`. Every other
 such message leaves both fields empty, and the report lists it.
 
-## Which adopt
+## Which kiln and adopt
+
+The example runs on kiln 0.3.0. kiln 0.4 refuses a route at `/`, and GitHub
+has one (`GET /`); see kiln issue 128. The plugin is the same either way.
 
 The example needs adopt at b132913 or later: a service for each resource,
 and no proto packages that import each other. Each bridge package has one

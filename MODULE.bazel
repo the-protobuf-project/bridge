@@ -8,12 +8,12 @@ Depend on it with bazel_dep(name = "tpp_bridge", version = "X.Y.Z"):
     @tpp_bridge//bazel:bridge.bzl       bridge_gen, the rule that runs it
                                         through kiln
 
-Not published to the Bazel Central Registry: there is no release yet.
+Each release from v0.3.0 on is sent to the Bazel Central Registry.
 """
 
 module(
     name = "tpp_bridge",
-    version = "0.2.0",
+    version = "0.3.0",
 )
 
 bazel_dep(name = "rules_rust", version = "0.75.0")
@@ -41,13 +41,13 @@ bazel_dep(name = "platforms", version = "1.1.0", dev_dependency = True)
 # pinned by the sha256 in the release's SHA256SUMS.
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
-KILN_VERSION = "0.3.0"
+KILN_VERSION = "0.4.5"
 
 KILN_SHA256 = {
-    "darwin-amd64": "80004fffe88ca4dba20a4a6ecf16d14e601fa6899cd9837cb746d26877494333",
-    "darwin-arm64": "51947b09de84df31d6ac6acd08092c22747ef80a6314dcf898c652c2e03fcef2",
-    "linux-amd64": "8a01554aaa0487ec98bb17f1bebf97e5b183263a739358d1bd10e62eb61cdf09",
-    "linux-arm64": "febca554a9c4d62d34be6b7e8633b5503dc50e2dfcd7b756a427fc793dfae41c",
+    "darwin-amd64": "b95684695a7166c273b204626f7a22935915093f226a753a3baa1bc87074b14e",
+    "darwin-arm64": "be8a1eb8ac8c21a6008c6ed20a4ba048c76716e4d3cb3f0f986c3a7d488f4fc3",
+    "linux-amd64": "bd5e7e50ae4959ab32757892fddaecfa66a28c4364aaf6034299aa571b2681d5",
+    "linux-arm64": "1820cc5849f940a5fbc2970e905a3e3870ab3fb0e114aacfec6ae3d88c12e9a8",
 }
 
 [

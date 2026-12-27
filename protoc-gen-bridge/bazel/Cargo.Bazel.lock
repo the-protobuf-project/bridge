@@ -1,5 +1,5 @@
 {
-  "checksum": "4b626ba877bd7b061bbbc6ef533cea7b17cb46154b7e62cf32cfdc23c6f5a3aa",
+  "checksum": "0b091d53431be94164ee263bf2f4ea2e5542c25cc43183275a655be42c5e74e8",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -489,7 +489,7 @@
       ],
       "version": "1.0.19"
     },
-    "kiln-abi 0.3.0": {
+    "kiln-abi 0.4.5": {
       "common_attrs": {
         "deps": [
           {
@@ -517,8 +517,8 @@
       "package_url": "https://github.com/the-protobuf-project/kiln",
       "repository": {
         "Http": {
-          "sha256": "c7b9479c37f1c79a952adde9225356c0198286a04234536316133b03853af6b9",
-          "url": "https://static.crates.io/crates/kiln-abi/0.3.0/download"
+          "sha256": "da22b82f3aa4e94a0f9ee7db573bbe57195adb278c60c27de61e7ecaae8fe3a9",
+          "url": "https://static.crates.io/crates/kiln-abi/0.4.5/download"
         }
       },
       "targets": [
@@ -529,7 +529,7 @@
           }
         }
       ],
-      "version": "0.3.0"
+      "version": "0.4.5"
     },
     "memchr 2.8.4": {
       "common_attrs": {
@@ -763,7 +763,7 @@
             "target": "askama"
           },
           {
-            "id": "kiln-abi 0.3.0",
+            "id": "kiln-abi 0.4.5",
             "target": "kiln_abi"
           },
           {
@@ -1421,7 +1421,7 @@
   },
   "direct_deps": [
     "askama 0.16.1",
-    "kiln-abi 0.3.0",
+    "kiln-abi 0.4.5",
     "serde 1.0.230",
     "serde_yaml_ng 0.10.0"
   ],

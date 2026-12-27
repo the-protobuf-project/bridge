@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/the-protobuf-project/bridge/releases/latest"><img src="https://img.shields.io/github/v/release/the-protobuf-project/bridge?label=release" alt="Latest release"></a>
   <a href="https://github.com/the-protobuf-project/bridge/actions/workflows/ci.yaml"><img src="https://github.com/the-protobuf-project/bridge/actions/workflows/ci.yaml/badge.svg" alt="CI"></a>
-  <a href="https://crates.io/crates/kiln-abi"><img src="https://img.shields.io/badge/kiln--abi-0.3.0-blue" alt="Built on kiln-abi 0.3.0"></a>
+  <a href="https://crates.io/crates/kiln-abi"><img src="https://img.shields.io/badge/kiln--abi-0.4.5-blue" alt="Built on kiln-abi 0.4.5"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License"></a>
 </p>
 
@@ -24,22 +24,22 @@ method, and nothing else.
 
 ## Install
 
-The latest release, v0.2.0, carries the plugin for Linux and macOS, x86_64 and
+The latest release, v0.3.0, carries the plugin for Linux and macOS, x86_64 and
 aarch64, each with a checksum:
 
 ```console
-$ gh release download v0.2.0 -R the-protobuf-project/bridge -p 'protoc-gen-bridge-0.2.0-macos-aarch64.tar.gz*'
-$ shasum -a 256 -c protoc-gen-bridge-0.2.0-macos-aarch64.tar.gz.sha256
-protoc-gen-bridge-0.2.0-macos-aarch64.tar.gz: OK
-$ tar xzf protoc-gen-bridge-0.2.0-macos-aarch64.tar.gz
+$ gh release download v0.3.0 -R the-protobuf-project/bridge -p 'protoc-gen-bridge-0.3.0-macos-aarch64.tar.gz*'
+$ shasum -a 256 -c protoc-gen-bridge-0.3.0-macos-aarch64.tar.gz.sha256
+protoc-gen-bridge-0.3.0-macos-aarch64.tar.gz: OK
+$ tar xzf protoc-gen-bridge-0.3.0-macos-aarch64.tar.gz
 ```
 
 The files are `protoc-gen-bridge-<version>-<os>-<arch>.tar.gz`, with `os` as
 `linux` or `macos` and `arch` as `x86_64` or `aarch64`. Put `protoc-gen-bridge` on
 `PATH`, beside [kiln](https://github.com/the-protobuf-project/kiln) (CI tests
-with 0.3.0).
+with 0.4.5).
 
-main is ahead of v0.2.0. To build the plugin from a checkout, you need Rust:
+main can be ahead of the latest release. To build the plugin from a checkout, you need Rust:
 
 ```console
 $ (cd protoc-gen-bridge && cargo build)
@@ -186,7 +186,7 @@ The plugin's parameters (`lang`, `spec`, `sdk`, `service`, `rust_service`,
 | GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 1,148 (Go) and 1,128 (Rust) methods generated, the rest reported |
 | oneOf, allOf, nested resource names, OpenAPI 3.1, paging by a cursor | Not supported or not tried |
 | Bazel: the plugin, its tests and the rule `bridge_gen` | Works; ready for the BCR, not published |
-| Release binaries (linux and macos, x86_64 and aarch64) | Works: attached to v0.2.0, each with a checksum |
+| Release binaries (linux and macos, x86_64 and aarch64) | Works: attached to each release from v0.2.0 on, each with a checksum |
 | Cache, database, events, MCP and Code Mode | Later layers, through protoc-gen-service |
 
 [docs/PROGRESS.md](docs/PROGRESS.md) has the open questions.
