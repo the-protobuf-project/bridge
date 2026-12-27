@@ -47,8 +47,8 @@ $ bazel build //protoc-gen-bridge
 ```
 
 Under Bazel the module is `tpp_bridge` and the plugin is
-`@tpp_bridge//protoc-gen-bridge`. It is not on crates.io or the Bazel Central
-Registry. [docs/USAGE.md](docs/USAGE.md) has the rule `bridge_gen` and the
+`@tpp_bridge//protoc-gen-bridge`. It is not on crates.io; its entry in the Bazel
+Central Registry waits for review. [docs/USAGE.md](docs/USAGE.md) has the rule `bridge_gen` and the
 release binaries.
 
 ## Stability
@@ -185,7 +185,7 @@ The plugin's parameters (`lang`, `spec`, `sdk`, `service`, `rust_service`,
 | uuid, email, byte and date properties; a number that does not fit its field | Works, tested: converted both ways, or an error |
 | GitHub's REST API, 1,307 methods ([examples/github](examples/github/README.md)) | Compiles in both; 1,148 (Go) and 1,128 (Rust) methods generated, the rest reported |
 | oneOf, allOf, nested resource names, OpenAPI 3.1, paging by a cursor | Not supported or not tried |
-| Bazel: the plugin, its tests and the rule `bridge_gen` | Works; ready for the BCR, not published |
+| Bazel: the plugin, its tests and the rule `bridge_gen` | Works; the BCR entry for v0.3.0 waits for review |
 | Release binaries (linux and macos, x86_64 and aarch64) | Works: attached to each release from v0.2.0 on, each with a checksum |
 | Cache, database, events, MCP and Code Mode | Later layers, through protoc-gen-service |
 

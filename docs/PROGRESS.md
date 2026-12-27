@@ -2,7 +2,7 @@
 
 `main` is the default branch and the ground truth, in a public repository.
 The releases are `v0.1.0`, `v0.1.1`, `v0.2.0` and `v0.3.0`, the latest, built
-on kiln-abi 0.4.5. The module is not on the Bazel Central Registry.
+on kiln-abi 0.4.5. Its entry in the Bazel Central Registry waits for review.
 
 ## Done
 
@@ -155,12 +155,12 @@ differences, all in Go and all fixed; `examples/github/README.md` has them.
 - OpenAPI 3.1 documents (`type` as a list).
 - Bazel: a rule that runs the plugin on a proto_library (`bridge_gen` takes
   .proto files and a kiln).
-- Publishing to the Bazel Central Registry. What is ready: `.bcr/`,
-  `scripts/set-version.sh`, `release_prep.sh` and `release.yaml`, as mcp
-  has them; the archive that release_prep.sh writes builds on its own. What
-  it waits for: the BCR_PUBLISH_TOKEN secret and the WALLE_BOT variables on
-  the repository, which is public now. The public path of the release workflow has
-  not run. The registry's presubmit lists Bazel 9 only; 8 is not tried.
+- The Bazel Central Registry: `v0.3.0` ran the public release path (with
+  provenance) and opened bazelbuild/bazel-central-registry pull request
+  12648, which waits for a registry maintainer. The registry validates while
+  the release is still a draft and gets a 404 for the archive; once the
+  release is published the pull request needs a new commit to check again.
+  The registry's presubmit lists Bazel 9 only; 8 is not tried.
 - `v0.1.0` was released by hand: bazel-contrib's workflow cannot read a
   private repository. `release.yaml` now has a job for one (the same tests
   and archive, no provenance, no BCR), and it made `v0.1.1`.
